@@ -28,7 +28,10 @@ try {
   const snapshot = async () =>
     (await page.request.get("http://127.0.0.1:8000/api/snapshot")).json();
   const reset = async () => {
-    await click("Reset");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/api/reset") && r.ok()),
+      click("Reset"),
+    ]);
     await see("Step 0 of 4");
   };
   async function verify(expected) {
@@ -75,6 +78,67 @@ try {
   await click("Buy HBR");
   await page.getByText(/Insufficient free cash/).waitFor();
   await verify(fixture.initial);
+
+  // Correcting a rejection must submit a fresh ID, even at the same sequence.
+  const input = (label) => page.getByLabel(label, { exact: true });
+  for (const bad of ["1.5", "0", "-1", "1000001", "1e2"]) {
+    await input("Quantity").fill(bad);
+    await click("Buy HBR");
+    await see("Enter 1 to 1,000,000 whole shares.");
+  }
+  await input("Quantity").fill("3");
+  for (const bad of ["0.291", "0", "-0.01", "1000000.01", "1e2", " 1"]) {
+    await input("Limit price").fill(bad);
+    await click("Buy HBR");
+    await see("Enter $0.01 to $1,000,000 with up to two decimals.");
+  }
+  assert.equal((await snapshot()).sequence, 0);
+  await input("Limit price").fill("0.29");
+  await click("Buy HBR");
+  await see("Cancel 3");
+  assert.equal((await snapshot()).accounts.A.heldCash, 87);
+  await input("Order type").selectOption("market");
+  await click("Sell");
+  await input("Account").selectOption("S");
+  await input("Quantity").fill("5");
+  await input("Price floor").fill("0.30");
+  await click("Sell HBR");
+  await see("IOC remainder cancelled. Released 5 shares to Seller.");
+  await input("Price floor").fill("0.29");
+  await click("Sell HBR");
+  await see("Market · IOC · 3 filled");
+  await see("IOC remainder cancelled. Released 2 shares to Seller.");
+  await see("1 fill · 3 shares");
+  const protectedSell = await snapshot();
+  assert.equal(protectedSell.orders.m3.remaining, 0);
+  assert.equal(protectedSell.volume, 3);
+  assert.equal(protectedSell.accounts.S.freeCash, 87);
+  assert.equal(protectedSell.accounts.S.heldShares, 0);
+  await reset();
+  await click("Step");
+  await see("Step 1 of 4");
+  await input("Order type").selectOption("market");
+  await input("Price cap").fill("99.99");
+  await click("Buy HBR");
+  await see("IOC remainder cancelled. Released $699.93 to Buyer A.");
+  await input("Order type").selectOption("IOC");
+  await input("Limit price").fill("100.0");
+  await click("Buy HBR");
+  await see("Limit · IOC · 7 filled");
+  assert.equal((await snapshot()).orders.s1.remaining, 3);
+  await input("Account").selectOption("B");
+  await input("Order type").selectOption("market");
+  await input("Price cap").fill("101.00");
+  await click("Buy HBR");
+  await see("IOC remainder cancelled. Released $404.00 to Buyer B.");
+  await see("2 fills · 10 shares");
+  const ledger = await page.locator(".balances").boundingBox();
+  assert.ok(ledger && ledger.y + ledger.height <= 800);
+  await verify(fixture.afterC4);
+  await page.reload();
+  await see("Market · IOC · 3 filled");
+  await verify(fixture.afterC4);
+  console.log("PASS protected buy/sell, IOC, exact cents and invalid inputs");
   await reset();
   await click("Sell");
   await page.getByLabel("Account", { exact: true }).selectOption("S");
