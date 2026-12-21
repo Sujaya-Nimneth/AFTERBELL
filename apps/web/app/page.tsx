@@ -25,6 +25,10 @@ import {
 } from "lucide-react";
 import {
   Balance,
+  KernelInfo,
+  kernelInfo,
+  Mode,
+  modes,
   Command,
   Fill,
   Owner,
@@ -41,7 +45,33 @@ import {
   time,
 } from "./market";
 
-function Header({ state, offline }: { state?: Snapshot; offline: boolean }) {
+function Header({
+  state,
+  offline,
+  info,
+  busy,
+  onSelect,
+}: {
+  state?: Snapshot;
+  offline: boolean;
+  info?: KernelInfo;
+  busy: boolean;
+  onSelect: (mode: Mode) => Promise<void>;
+}) {
+  const [warning, setWarning] = useState("");
+  const label = info
+    ? modes[info.mode] +
+      " · Rattle " +
+      info.rattle.targets.program.toLowerCase() +
+      (info.rattle.origin === "Archived" ? " (archived)" : "")
+    : "Kernel status";
+  const results = info && [
+    ["AnTT mathematical laws", info.model.targets.laws],
+    ["AnTT mutation detected", info.model.targets.mutation],
+    ["Rattle program", info.rattle.targets.program],
+    ["Rattle mutation detected", info.rattle.targets.mutation],
+    ["Trace comparison", info.rattle.targets.differential],
+  ];
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <header>
@@ -70,7 +100,7 @@ function Header({ state, offline }: { state?: Snapshot; offline: boolean }) {
         </span>
         <button className="engine" onClick={() => dialog.current?.showModal()}>
           <ShieldCheck />
-          Python reference · Rattle unchecked <ChevronRight />
+          {label} <ChevronRight />
         </button>
         <dialog ref={dialog}>
           <button
@@ -80,16 +110,79 @@ function Header({ state, offline }: { state?: Snapshot; offline: boolean }) {
           >
             <X />
           </button>
-          <h2>Python reference · Rattle unchecked</h2>
-          <p>
-            This simulation uses a Python exchange and play money. Each fill
-            takes the smaller open quantity at the resting price. The ledger
-            checks cash and share totals before each commit.
-          </p>
-          <p>
-            No Rattle proofs have been run. The checks here cover this
-            simulation only.
-          </p>
+          <h2>Kernel &amp; evidence</h2>
+          {info && (
+            <>
+              <label className="mode">
+                Execution mode
+                <select
+                  value={info.mode}
+                  disabled={busy || offline || info.locked}
+                  onChange={async (e) => {
+                    setWarning("");
+                    try {
+                      await onSelect(e.target.value as Mode);
+                    } catch (err) {
+                      setWarning(
+                        err instanceof Error ? err.message : "Switch failed.",
+                      );
+                    }
+                  }}
+                >
+                  {Object.entries(modes).map(([id, name]) => (
+                    <option
+                      key={id}
+                      value={id}
+                      disabled={id !== "reference" && !!info.unavailable}
+                    >
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {warning && <p role="alert">{warning}</p>}
+              {info.locked && <p>Reset the session to change modes.</p>}
+              <p>
+                Four decisions cover fill size, settlement, priority between two
+                eligible orders and cancellation. Python manages the book,
+                reservations and retries. Compare freezes on the first
+                difference.
+              </p>
+              {info.unavailable && (
+                <p className="blocked">{info.unavailable}</p>
+              )}
+              <dl className="proofs">
+                {results?.map(([name, outcome]) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd data-outcome={outcome}>{outcome}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                Rattle revision <code>{info.rattle.revision.slice(0, 12)}</code>
+              </p>
+              {(
+                [
+                  ["AnTT", info.model],
+                  ["Rattle", info.rattle],
+                ] as const
+              ).map(
+                ([kind, run]) =>
+                  run.at && (
+                    <p className="provenance" key={kind}>
+                      {kind} · {run.origin} · {run.platform}
+                      <br />
+                      {run.at} · Source {run.sourceDigest?.slice(0, 12)}
+                    </p>
+                  ),
+              )}
+              <p>
+                Simulation only. The research compiler is unaudited. Neither a
+                mathematical proof nor a trace test verifies the whole exchange.
+              </p>
+            </>
+          )}
         </dialog>
       </div>
     </header>
@@ -686,6 +779,7 @@ function Ledger({
 
 export default function Home() {
   const [s, setSnapshot] = useState<Snapshot>();
+  const [info, setInfo] = useState<KernelInfo>();
   const [selected, select] = useState<Fill>();
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -693,9 +787,12 @@ export default function Home() {
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
     let live = true;
-    request("snapshot")
-      .then((state) => {
-        if (live) setSnapshot(state);
+    Promise.all([request("snapshot"), kernelInfo()])
+      .then(([state, status]) => {
+        if (live) {
+          setSnapshot(state);
+          setInfo(status);
+        }
       })
       .catch(() => {
         if (live) setOffline(true);
@@ -727,10 +824,25 @@ export default function Home() {
         }
       } else setOffline(true);
     } finally {
+      try {
+        setInfo(await kernelInfo());
+      } catch {
+        setOffline(true);
+      }
       setBusy(false);
     }
   }
-  const disabled = busy || offline;
+  async function switchMode(mode: Mode) {
+    setBusy(true);
+    try {
+      setInfo(await kernelInfo(mode));
+      setError("");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const failure = info?.frozen;
+  const disabled = busy || offline || !!failure;
   const manual = s?.manual ?? false;
   const count = s?.commands.length ?? 0;
   const last = s?.fills.at(-1);
@@ -739,7 +851,13 @@ export default function Home() {
   const send: Send = (c) => execute([c]);
   return (
     <>
-      <Header state={s} offline={offline} />
+      <Header
+        state={s}
+        offline={offline}
+        info={info}
+        busy={busy}
+        onSelect={switchMode}
+      />
       <main className="shell">
         {offline && (
           <div role="alert">
@@ -766,7 +884,7 @@ export default function Home() {
               <div className="controls">
                 <button
                   className="reset"
-                  disabled={disabled}
+                  disabled={busy || offline}
                   onClick={() => execute([], true)}
                 >
                   <RotateCcw />
@@ -789,7 +907,19 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            {error && (
+            {failure && (
+              <div role="alert">
+                <Info />
+                Kernel frozen · {failure.field} ·{" "}
+                {failure.reason ??
+                  "expected " +
+                    String(failure.expected) +
+                    ", got " +
+                    String(failure.actual)}
+                . Reset to retry.
+              </div>
+            )}
+            {error && !failure && (
               <div role="alert">
                 <Info />
                 {error}

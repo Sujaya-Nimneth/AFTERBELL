@@ -171,10 +171,10 @@ def test_stop_at_self_preserving_earlier_fills(prior):
 
 def test_interruption_on_second_settlement_drops_every_staged_event():
     class Interrupt(Reference):
-        def settle(self, qty, price, limit):
+        def settle(self, qty, price, limit, requested):
             if price == 9990:
                 raise RuntimeError("interrupted")
-            return super().settle(qty, price, limit)
+            return super().settle(qty, price, limit, requested)
 
     state = asks()
     before = deepcopy(state)
@@ -275,3 +275,35 @@ def test_release_only_the_unfilled_ask_and_keep_the_resting_self_bid():
     assert state.orders["sell"].cancelled == 2
     assert state.ledger[-1]["freeShares"] == 2
     assert run(state, cancel("own", "A")).accounts["A"] == Balance(1410, freeShares=2)
+
+
+def test_kernel_priority_and_release_disagreement_is_atomic():
+    class Wrong(Reference):
+        def first(self, *args):
+            return not super().first(*args)
+
+        def release(self, *args):
+            return Balance(), 0
+
+    state = asks()
+    before = deepcopy(state)
+    with pytest.raises(Failure, match="priority.first"):
+        transition(state, order("bid", "B", "buy", 8, 10000), Wrong())
+    with pytest.raises(Failure, match="release.freeShares"):
+        transition(state, cancel("m", "S3"), Wrong())
+    assert state == before
+
+
+def test_requested_quantity_is_always_the_buyers_original_size():
+    class Track(Reference):
+        def settle(self, qty, price, limit, requested):
+            calls.append((qty, requested))
+            return super().settle(qty, price, limit, requested)
+
+    calls = []
+    state = transition(asks(), order("bid", "B", "buy", 8, 10000), Track())
+    assert calls == [(5, 8), (3, 8)]
+    state = run(state, order("bid2", "B", "buy", 10, 1))
+    state = run(state, cancel("z", "S1"))
+    transition(state, order("ask", "S1", "sell", 1, 1), Track())
+    assert calls[-1] == (1, 10)

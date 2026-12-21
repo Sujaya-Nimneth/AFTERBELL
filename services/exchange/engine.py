@@ -159,7 +159,11 @@ class State:
 
 class Kernel(Protocol):
     def fill(self, resting: int, incoming: int) -> int: ...
-    def settle(self, qty: int, price: int, limit: int) -> tuple[Balance, Balance]: ...
+    def settle(
+        self, qty: int, price: int, limit: int, requested: int
+    ) -> tuple[Balance, Balance]: ...
+    def first(self, buying: bool, a: int, t: int, b: int, u: int) -> bool: ...
+    def release(self, bid: bool, qty: int, limit: int) -> tuple[Balance, int]: ...
 
 
 class Reference:
@@ -169,11 +173,23 @@ class Reference:
             bounded("incoming", incoming, MAX_QTY, 1),
         )
 
-    def settle(self, qty, price, limit):
+    def settle(self, qty, price, limit, requested):
+        bounded("buyer request", requested, MAX_QTY, qty)
         held = amount(qty, limit)
         cost = amount(qty, price)
         bounded("execution price", price, limit, 1)
         return Balance(held - cost, -held, qty), Balance(freeCash=cost, heldShares=-qty)
+
+    def first(self, buying, a, t, b, u):
+        return (a if buying else -a, t) < (b if buying else -b, u)
+
+    def release(self, bid, qty, limit):
+        if not qty:
+            return Balance(), 0
+        if bid:
+            cash = amount(qty, limit)
+            return Balance(cash, -cash), 0
+        return Balance(0, 0, qty, -qty), 0
 
 
 def reservation(limit: Limit | Market, qty: int, *, release=False) -> Balance:
@@ -185,15 +201,23 @@ def reservation(limit: Limit | Market, qty: int, *, release=False) -> Balance:
     return Balance(freeShares=-shares, heldShares=shares)
 
 
-def release(state: State, order: Order, reason: str):
+def release(state: State, order: Order, reason: str, kernel: Kernel):
     key = order.limit.order
-    state.post(key, reservation(order.limit, order.remaining, release=True), "Release")
+    expected = reservation(order.limit, order.remaining, release=True)
+    updated(order.limit.owner, state.accounts[order.limit.owner], expected)
+    delta, remaining = kernel.release(
+        order.limit.side == "buy", order.remaining, order.limit.limitCents
+    )
+    for name, value in vars(expected).items():
+        check(f"release.{name}", value, getattr(delta, name))
+    check("release.remaining", 0, remaining)
+    state.post(key, delta, "Release")
     state.orders[key] = replace(
-        order, cancelled=order.remaining, remaining=0, closeReason=reason
+        order, cancelled=order.remaining, remaining=remaining, closeReason=reason
     )
 
 
-def cancel(state: State, cmd: Cancel):
+def cancel(state: State, cmd: Cancel, kernel: Kernel):
     order = state.orders.get(cmd.order)
     if order is None:
         raise Rejected("UNKNOWN_ORDER", "Unknown order ID.")
@@ -204,7 +228,7 @@ def cancel(state: State, cmd: Cancel):
     book = state.bids if order.limit.side == "buy" else state.asks
     book.remove(order.priority())
     heapq.heapify(book)
-    release(state, order, "CANCEL")
+    release(state, order, "CANCEL", kernel)
 
 
 def settle(state: State, maker: Order, incoming: Order, kernel: Kernel):
@@ -228,7 +252,7 @@ def settle(state: State, maker: Order, incoming: Order, kernel: Kernel):
     updated(buyer.owner, state.accounts[buyer.owner], buy)
     updated(seller.owner, state.accounts[seller.owner], sell)
     volume = bounded("volume", state.volume + qty, MAX_VOLUME)
-    deltas = kernel.settle(qty, price, buyer.limitCents)
+    deltas = kernel.settle(qty, price, buyer.limitCents, buyer.qty)
     for party, expected, actual in zip(
         ("buyer", "seller"), (buy, sell), deltas, strict=True
     ):
@@ -254,6 +278,30 @@ def settle(state: State, maker: Order, incoming: Order, kernel: Kernel):
     )
 
 
+def best_pair(state: State, opposite, cmd: Limit | Market, kernel: Kernel):
+    """Python narrows the heap to its best two. Only compare eligible candidates."""
+    best = state.orders[opposite[0][2]]
+    if len(opposite) < 2:
+        return best
+    second = state.orders[min(opposite[1:3])[2]]
+    buying = cmd.side == "buy"
+    if (buying and second.limit.limitCents > cmd.limitCents) or (
+        not buying and second.limit.limitCents < cmd.limitCents
+    ):
+        return best
+    # Order arguments independently of price-time rank.
+    left, right = sorted((best, second), key=lambda o: o.limit.order)
+    choose_left = kernel.first(
+        buying,
+        left.limit.limitCents,
+        left.arrival,
+        right.limit.limitCents,
+        right.arrival,
+    )
+    check("priority.first", left is best, choose_left)
+    return left if choose_left else right
+
+
 def place(state: State, cmd: Limit | Market, kernel: Kernel):
     if cmd.order in state.orders:
         raise Rejected("ORDER_USED", "Order ID already used.")
@@ -273,14 +321,14 @@ def place(state: State, cmd: Limit | Market, kernel: Kernel):
     buying = cmd.side == "buy"
     opposite = state.asks if buying else state.bids
     while opposite and incoming.remaining:
-        maker = state.orders[opposite[0][2]]
+        maker = best_pair(state, opposite, cmd, kernel)
         price = maker.limit.limitCents
         if (buying and price > cmd.limitCents) or (
             not buying and price < cmd.limitCents
         ):
             break
         if maker.limit.owner == cmd.owner:
-            release(state, incoming, "SELF_MATCH")
+            release(state, incoming, "SELF_MATCH", kernel)
             return
         settle(state, maker, incoming, kernel)
         if not state.orders[maker.limit.order].remaining:
@@ -289,7 +337,7 @@ def place(state: State, cmd: Limit | Market, kernel: Kernel):
     if not incoming.remaining:
         return
     if cmd.tif == "IOC":
-        release(state, incoming, "IOC")
+        release(state, incoming, "IOC", kernel)
     elif len(state.bids) + len(state.asks) >= MAX_LIVE:
         raise Rejected("BOOK_FULL", "Live order limit reached. Cancel an open order.")
     else:
@@ -360,7 +408,7 @@ def transition(before: State, cmd: Action, kernel: Kernel) -> State:
         raise Rejected("UNKNOWN_OWNER", "Unknown account.")
     state = before.stage(cmd)
     if isinstance(cmd, Cancel):
-        cancel(state, cmd)
+        cancel(state, cmd, kernel)
     else:
         place(state, cmd, kernel)
     reconcile(state)

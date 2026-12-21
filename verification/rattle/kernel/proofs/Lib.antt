@@ -1,0 +1,5 @@
+pub mod Laws
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.hbr.crate.proofs.Laws use wide_product
+
+pub ruleset default_tactic = (auto, wide_product)

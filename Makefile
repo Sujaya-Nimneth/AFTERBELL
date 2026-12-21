@@ -24,3 +24,22 @@ build:
 
 smoke:
 	node tests/smoke.mjs
+
+.PHONY: rattle-preflight
+rattle-preflight:
+	$(PYTHON) verification/rattle/preflight.py
+
+.PHONY: portable-kernel
+portable-kernel:
+	$(EXCHANGE)/.venv/bin/python -m verification.rattle.portable
+
+.PHONY: antt rattle-verify
+antt:
+	$(PYTHON) -m verification.rattle.model
+
+rattle-verify:
+	$(EXCHANGE)/.venv/bin/python -m verification.rattle.verify
+
+.PHONY: rattle-smoke
+rattle-smoke:
+	PYTHONPATH=. $(EXCHANGE)/.venv/bin/python $(EXCHANGE)/verified_session.py

@@ -157,6 +157,7 @@ class Comparison:
             for t in state.fills
         ] == self.oracle.trades
         assert state.volume == sum(t[3] for t in self.oracle.trades)
+        return code
 
     def generate(self, intent, index, owner, side, size, price, mode):
         orders = self.oracle.orders
@@ -188,8 +189,7 @@ class Comparison:
         }
 
 
-@pytest.mark.parametrize("seed", SEEDS)
-def test_fixed_seed(seed):
+def histories(seed):
     rng = Random(seed)
     for book in range(10):
         comparison = Comparison()
@@ -203,13 +203,20 @@ def test_fixed_seed(seed):
                 rng.randint(95, 105),
                 rng.choice(["GTC", "GTC", "GTC", "IOC", "market"]),
             )
+            before = comparison.actual
             try:
-                comparison.submit(cmd)
+                code = comparison.submit(cmd)
             except Exception as exc:
                 exc.add_note(
                     f"seed={seed} book={book} step={comparison.step} command={cmd}"
                 )
                 raise
+            yield book, comparison.step, cmd, before, comparison.actual, code
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_fixed_seed(seed):
+    assert sum(1 for _ in histories(seed)) == 1280
 
 
 class BookMachine(RuleBasedStateMachine):

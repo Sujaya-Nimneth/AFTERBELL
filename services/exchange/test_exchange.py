@@ -69,7 +69,7 @@ def test_rejections(cmd, reason):
 
 @given(st.integers(1, 10), st.integers(1, 10000), st.integers(0, 1000))
 def test_reference_settlement(qty, price, improvement):
-    buyer, seller = Reference().settle(qty, price, price + improvement)
+    buyer, seller = Reference().settle(qty, price, price + improvement, qty)
     assert list(asdict(buyer).values()) == [
         qty * improvement,
         -qty * (price + improvement),

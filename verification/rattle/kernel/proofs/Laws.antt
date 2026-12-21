@@ -1,0 +1,107 @@
+-- These lemmas also check directly in AnTT, independently of MIR generation.
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from native.Nat use mul-le-mul, mul-le-mul_left, mul-sub
+from std.Bool use Bool, true, false
+from std.Logic use ◌⊎◌
+from std.Path use refl, ◌≡◌
+from Rattle.hbr.specs use Delta, first, released, funded, receives, size, transfers, valid
+
+pub fill_law : (r i : ℕ) → 0 < r → 0 < i →
+    (0 < size r i) × (size r i ≤ r) × (size r i ≤ i) ×
+    ((size r i ≡ r) ⊎ (size r i ≡ i)) ×
+    (size r i + (r - size r i) ≡ r) × (size r i + (i - size r i) ≡ i) ×
+    (((r - size r i) ≡ 0) ⊎ ((i - size r i) ≡ 0))
+fill_law r i hr hi = grind
+
+-- A second fill against this same pair of updated remainders has size zero.
+pub exhausted : (r i : ℕ) → size (r - size r i) (i - size r i) ≡ 0
+exhausted r i = grind
+
+pub wide_product : (x y : ℕ) → x < 4294967296 → y < 4294967296 → x * y < 18446744073709551616
+wide_product x y hx hy =
+    let a : x ≤ 4294967295 = omega in
+    let b : y ≤ 4294967295 = omega in
+    omega (mul-le-mul a b)
+
+-- Mathematical transition. The proof below derives conservation and bounds
+-- for ANY output satisfying the contract, without assuming this definition.
+abbrev pub model_settle : ℕ → ℕ → ℕ → ℕ → Delta
+model_settle f requested p l = (f * (l - p), f * l, f, f * p, f)
+
+pub exact : (f requested p l : ℕ) → transfers f p l (model_settle f requested p l)
+exact f requested p l = (refl, refl, refl, refl)
+
+pub buyer_credit : (f requested p l : ℕ) → valid f requested p l →
+    receives f (model_settle f requested p l)
+buyer_credit f requested p l ok = refl
+
+pub settlement : (f requested p l cash held shares proceeds stock : ℕ) (d : Delta) →
+    valid f requested p l → funded f l cash held shares proceeds stock →
+    transfers f p l d → receives f d →
+    (d.0 + d.3 ≡ d.1) × (d.2 ≡ d.4) × (d.1 ≤ held) × (d.4 ≤ stock) ×
+    (cash + d.0 + (held - d.1) + (proceeds + d.3) ≡ cash + held + proceeds) ×
+    (shares + d.2 + (stock - d.4) ≡ shares + stock) ×
+    (cash + d.0 ≤ 100000000000000) × (proceeds + d.3 ≤ 100000000000000) ×
+    (shares + d.2 ≤ 1000000000) × (held - d.1 ≤ 100000000000000) ×
+    (stock - d.4 ≤ 1000000000)
+settlement f requested p l cash held shares proceeds stock d ok funds moves credit =
+    let cost : f * p ≤ f * l = mul-le-mul_left f ok.4 in
+    let refund : d.0 ≡ f * l - f * p = omega (moves.0, mul-sub f l p) in
+    grind_qf
+
+pub domain_product : (f requested p l : ℕ) → valid f requested p l → f * l ≤ 100000000000000
+domain_product f requested p l ok =
+    let b : f ≤ 1000000 = omega (ok.1, ok.2) in
+    mul-le-mul b ok.5
+
+pub partial_fill : (0 < 3) × (0 < 7) × (size 3 7 ≡ 3)
+partial_fill = (omega, omega, refl)
+
+pub c3 : valid 3 7 10000 10100 × funded 3 10100 29300 70700 0 70000 3 ×
+    (model_settle 3 7 10000 10100 ≡ (300, 30300, 3, 30000, 3))
+c3 = grind
+
+pub price_priority : (a t b u : ℕ) → a < b →
+    (first true a t b u ≡ true) × (first true b u a t ≡ false) ×
+    (first false a t b u ≡ false) × (first false b u a t ≡ true)
+price_priority a t b u less = grind
+
+pub fifo : (buying : Bool) (a t u : ℕ) → t < u →
+    (first buying a t a u ≡ true) × (first buying a u a t ≡ false)
+fifo buying a t u earlier = grind
+
+pub cancel_bid : (q l : ℕ) → released true q l ≡ (q * l, 0, 0)
+cancel_bid q l = refl
+
+pub cancel_ask : (q l : ℕ) → released false q l ≡ (0, q, 0)
+cancel_ask q l = refl
+
+pub no_second_release : (bid : Bool) (q l : ℕ) →
+    released bid (released bid q l).2 l ≡ (0, 0, 0)
+no_second_release true q l = grind
+no_second_release false q l = refl
+
+pub release_balance : (free held amount cap : ℕ) → amount ≤ held → free + held ≤ cap →
+    (free + amount + (held - amount) ≡ free + held) × (free + amount ≤ cap) × (held - amount ≤ cap)
+release_balance free held amount cap enough bounded = grind
+
+pub cancel_example : (40400 ≤ 40400) × (29600 + 40400 ≤ 100000000000000) ×
+    (released true 4 10100 ≡ (40400, 0, 0))
+cancel_example = grind
+
+pub example_priority : (9980 < 9990) × (1 < 2) ×
+    (first true 9980 3 9990 1 ≡ true) × (first false 9990 1 9990 2 ≡ true)
+example_priority = grind
+
+-- For a funded bid, removal of the open quantity frees exactly its obligation.
+pub bid_balance : (free held q l : ℕ) → q * l ≤ held → free + held ≤ 100000000000000 →
+    (free + (released true q l).0 + (held - (released true q l).0) ≡ free + held) ×
+    (free + (released true q l).0 ≤ 100000000000000) ×
+    (held - (released true q l).0 ≤ 100000000000000)
+bid_balance free held q l enough bounded = release_balance free held (q * l) 100000000000000 enough bounded
+
+pub ask_balance : (free held q l : ℕ) → q ≤ held → free + held ≤ 1000000000 →
+    (free + (released false q l).1 + (held - (released false q l).1) ≡ free + held) ×
+    (free + (released false q l).1 ≤ 1000000000) ×
+    (held - (released false q l).1 ≤ 1000000000)
+ask_balance free held q l enough bounded = release_balance free held q 1000000000 enough bounded

@@ -1030,3 +1030,44 @@ tfoot span {
 .inspecting .posting {
   background: #182338;
 }
+
+dialog {
+  width: min(460px, 92vw);
+  max-width: none;
+  max-height: 90dvh;
+}
+.mode,
+.proofs div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mode select {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 6px;
+  border-radius: 6px;
+  max-width: 62%;
+}
+.proofs dd {
+  margin: 0;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.proofs dd[data-outcome="Passed"] {
+  color: var(--teal);
+}
+.proofs dd[data-outcome="Failed"] {
+  color: var(--red);
+}
+.proofs dd[data-outcome="Stale"],
+dialog .blocked {
+  color: #f5bf69;
+}
+dialog .provenance {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

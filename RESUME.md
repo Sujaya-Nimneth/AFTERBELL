@@ -1,55 +1,71 @@
-# AFTERBELL · Phase 2 complete
+# AFTERBELL · Phase 3 · 2026-12-21
 
-The HBR simulation now supports GTC and IOC limits, protected market orders,
-price-time priority, self-match prevention and atomic settlement. See the
-[exchange rules and caps](docs/MODEL.md) and [kernel contract](docs/PROOFS.md).
+Only Phase 3 was requested. Wait for explicit approval before starting
+Phase 4 (recommended reasoning level **High**). At the next session read
+the local AFTERBELL_BUILD_PROMPT.md, this handoff and the relevant tests.
+Keep the existing testing-main branch. Check the remote for merge status.
 
-## Reproduce from the project root
+## Run and inspect
 
-```sh
-make setup
-make test
-make build
-make dev
-```
+- From the root run `make setup`, `make test`, `make build`, then `make dev`.
+  Open http://127.0.0.1:3000. One local API writer listens on 127.0.0.1 port
+  8000. In another terminal `make smoke` resets the shared session and drives
+  Chrome. Ctrl+C stops both services.
+- Choose **Reset**, **Run example**, inspect fill two, then **Cancel remainder**.
+  A and B each requested seven. They received seven and three at $100.00.
+  B recovered $3.00 price improvement and released the remaining $404.00.
+  Totals stayed at ten shares and $2,000.00.
+- The header opens the mode and evidence dialog. The Mac runs Python by
+  default and can inspect archived Linux evidence. Compare and Rattle
+  require a current local Linux build. Reset before changing modes.
+  A mismatch or subprocess failure freezes writes without fallback.
+- See [exchange rules](docs/MODEL.md), [proof boundaries](docs/PROOFS.md)
+  and [pinned setup](verification/rattle/README.md). After explicit Linux
+  compiler setup run `make rattle-preflight && make rattle-verify && make rattle-smoke`.
+  A private, non-executable compiler backup on this Mac is in
+  `.tools/phase3/hbr-compiler-3237c14`. Check its SHA-256 against the Linux
+  report before reuse on the identical clean upstream revision. Keep
+  compiler binaries and caches out of Git.
 
-Open http://127.0.0.1:3000. The API listens on 127.0.0.1 port 8000. In a second
-terminal run `make smoke` with Chrome installed and an idle session. This resets
-the shared book. Ctrl+C in the first terminal stops both processes.
+## Evidence and limits
 
-Choose **Reset** and **Run example**, inspect the second fill, then **Cancel
-remainder**. To compare automatic release, reset and step twice. Select Buyer B
-and **Market · IOC**, then buy seven with a $101.00 cap. Three fill at $100.00
-and the other four cancel immediately.
+- [AnTT](docs/evidence/model.json) on macOS arm64 passed 20 declarations,
+  zero holes, in 0.297 s. The faulty math copy was rejected in 0.290 s at
+  `buyer_credit` and `c3`. Run `make antt` with the optional local checker.
+- [Rattle](docs/evidence/rattle.json) used upstream
+  `3237c1496bb7566637d2bacf51c67d8c984d4e56` on a temporary Linux x86-64
+  Colab CPU runtime with AVX2, 8 CPUs, 50.99 GiB and Bazel 9.3.1.
+  The bootstrap took 19,024 seconds. Stages 4 and 5 matched. The first build
+  treated the model's `settle` name as a handwritten answer. Renaming it
+  to `model_settle` fixed the conflict without weakening any contract.
+  Clean verification passed in 629.084 s. The isolated mutation failed
+  only `settle-returns-clause-buyer_credit` in 87.353 s, as required. The
+  largest child RSS was 8.50 GiB, not a combined worker measurement.
+  The diagnostic used 0 filled and 1 requested. The model and fault
+  injection tests also demonstrate the valid 3-of-7 case.
+- The verified executable and Python matched on 12,800 commands across
+  ten seeds, 256 boundary groups and 12 invalid frames in 5.875 s. No
+  failing seed. All three API modes produced identical snapshots with
+  four retries per mode. The Linux modes used one child per session.
+  A separate `make portable-kernel` run under rustc matched the trace.
+- Frozen setup, 138 pytest tests on Mac and Linux, strict TypeScript,
+  production build, Ruff, Prettier, actionlint and 1280×800 Chrome smoke
+  in dev and production passed. Both Mac services stopped. Mac Rattle
+  preflight and verification exited 2 as expected. GitHub Actions has
+  no matching trusted runner. The manual workflow was linted only.
+- The temporary Colab VM was released after saving the notebook and
+  verifying both source digests, the compiler hash and the tested binary
+  hash. Logs and binaries are private under ignored `.tools/phase3/`.
+  Preserve the two small reports in `docs/evidence`. Rerun the applicable
+  checks on input changes. A stale report cannot enable execution.
 
-## Evidence · 2026-12-21
+## Next session
 
-- macOS arm64, Python 3.13.5, Node 24.13.1 and Chrome 159. Frozen setup,
-  92 pytest tests, strict TypeScript, production build and Chrome smoke against
-  development and production passed. Ruff and Prettier checks passed after
-  correcting lint findings. The IOC ticket spacing was tightened and the full
-  ledger rechecked at 1280×800. Both ports were free after shutdown.
-- The [sorted-list oracle](services/exchange/test_differential.py) agreed on
-  12,800 generated commands across ten fixed seeds. Hypothesis passed 100
-  shrinking-enabled state-machine examples and 100 settlement examples.
-  No failing seed or unresolved local check.
-- The [sweep](services/exchange/test_matching.py) bought 5 from S3 at 9,980
-  cents and 3 from S1 at 9,990. Cost was 79,870 cents, improvement 130. S1
-  retained 1 and S2 retained 3. Interrupting settlement two left no trades,
-  reservations or ledger entries from the bid. [API tests](services/exchange/test_api.py)
-  verified original responses on retry and a single commit for 12 concurrent duplicates.
-- The [browser regression](tests/smoke.mjs) verified the [golden fixture](contracts/ten-shares.json)
-  on reload. Fills were 7 and 3 at $100.00. B held $404.00 for four open shares
-  and recovered it on cancellation. System totals stayed at $2,000.00 and ten
-  shares. Protected buys and sells, IOC expiry and exact decimal entry passed.
-
-## Limits and next task
-
-One in-memory session is shared across tabs. Reset or Python restart clears it.
-Limits are 128 live orders, 1,024 accepted commands and 4,096 distinct validated
-command IDs. Retry receipts retain prior state for this bounded demo. Python
-reference only. Rattle proofs, comparisons and mutation checks remain unchecked.
-
-**Wait for explicit approval.** For Phase 3 use Astra **Extra High**. Recheck
-Phase 2, then follow the Phase 3 brief starting with the upstream revision,
-Linux toolchain preflight and the P1 fill and P2 settlement targets.
+P1–P4 cover minimum fill, five settlement deltas, funded conservation
+and bounds, pairwise price-time priority and single-reservation release.
+Repeat guarantees use the updated quantities. The complete book, identity,
+delivery, parsing, retries and persistence are outside the formal claim.
+No Phase 3 proof target remains open within this scope. Rattle remains
+an unaudited research preview. With approval, start Phase 4 at the
+market simulation section of the brief, preserving deterministic replay
+and the existing injected kernel boundary.

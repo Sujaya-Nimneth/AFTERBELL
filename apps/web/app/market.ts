@@ -99,3 +99,45 @@ export async function request(
   return response.json();
 }
 export class Rejection extends Error {}
+
+export const modes = {
+  reference: "Python reference",
+  compare: "Compare",
+  rattle: "Rattle kernel",
+};
+export type Mode = keyof typeof modes;
+type Outcome = "Passed" | "Failed" | "Unchecked" | "Stale";
+type Evidence = {
+  origin: "Local" | "Archived" | "No run";
+  platform?: string;
+  revision: string;
+  at?: string;
+  sourceDigest?: string;
+  targets: Record<string, Outcome>;
+};
+export type KernelInfo = {
+  mode: Mode;
+  locked: boolean;
+  unavailable: string | null;
+  frozen: {
+    field: string;
+    expected?: unknown;
+    actual?: unknown;
+    reason?: string;
+  } | null;
+  rattle: Evidence;
+  model: Evidence;
+};
+
+export async function kernelInfo(mode?: Mode): Promise<KernelInfo> {
+  const response = await fetch("/api/kernel", {
+    method: mode ? "POST" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body: mode ? JSON.stringify({ mode }) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Rejection(data.detail);
+  return data;
+}
