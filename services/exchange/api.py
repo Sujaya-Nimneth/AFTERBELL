@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from rattle import Compare, Process, Rattle
+
 from verification.rattle import evidence
 
 fixture = json.loads(
