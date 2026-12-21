@@ -25,14 +25,14 @@ wide_product x y hx hy =
 
 -- Mathematical transition. The proof below derives conservation and bounds
 -- for ANY output satisfying the contract, without assuming this definition.
-abbrev pub settle : ℕ → ℕ → ℕ → ℕ → Delta
-settle f requested p l = (f * (l - p), f * l, f, f * p, f)
+abbrev pub model_settle : ℕ → ℕ → ℕ → ℕ → Delta
+model_settle f requested p l = (f * (l - p), f * l, f, f * p, f)
 
-pub exact : (f requested p l : ℕ) → transfers f p l (settle f requested p l)
+pub exact : (f requested p l : ℕ) → transfers f p l (model_settle f requested p l)
 exact f requested p l = (refl, refl, refl, refl)
 
 pub buyer_credit : (f requested p l : ℕ) → valid f requested p l →
-    receives f (settle f requested p l)
+    receives f (model_settle f requested p l)
 buyer_credit f requested p l ok = refl
 
 pub settlement : (f requested p l cash held shares proceeds stock : ℕ) (d : Delta) →
@@ -58,7 +58,7 @@ pub partial_fill : (0 < 3) × (0 < 7) × (size 3 7 ≡ 3)
 partial_fill = (omega, omega, refl)
 
 pub c3 : valid 3 7 10000 10100 × funded 3 10100 29300 70700 0 70000 3 ×
-    (settle 3 7 10000 10100 ≡ (300, 30300, 3, 30000, 3))
+    (model_settle 3 7 10000 10100 ≡ (300, 30300, 3, 30000, 3))
 c3 = grind
 
 pub price_priority : (a t b u : ℕ) → a < b →
