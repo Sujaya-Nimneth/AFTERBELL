@@ -12,7 +12,7 @@ not establish end-to-end correctness or suitability for financial use.
 | P2 · Five deltas, conservation and bounds | Passed | Passed |
 | P3 · Pairwise price and time | Passed | Passed |
 | P4 · Release and repeat | Passed | Passed |
-| Reject requested-quantity credit | Passed | Unchecked |
+| Reject requested-quantity credit | Passed | Passed |
 
 [Model report](evidence/model.json) · [Reproduction instructions](../verification/rattle/README.md)
 · [AnTT specification](../verification/rattle/kernel/specs/Lib.antt)
@@ -86,10 +86,13 @@ In a disposable copy only, credit Q instead of f with the contract unchanged.
 B would receive seven while the seller loses three, raising system inventory
 from ten to fourteen. Cash still balances. The standalone AnTT checker
 rejected `buyer_credit` because it could not establish `Path ℕ requested f`,
-and rejected the concrete `c3` witness. The Rattle gate requires a successful
-original build followed by rejection of the named `buyer_credit` clause in
-`settle`. A missing compiler, parse error, timeout or unrelated failure cannot
-satisfy that gate. No trading command selects the faulty implementation.
+and rejected the concrete `c3` witness. After the original build passed,
+Rattle rejected `//kernel:hbr` with exit 1. Its only open goal in `settle`
+was `returns-clause-buyer_credit` at line 26. The result contained
+`2 = args.requested` and `4 = args.filled` where the contract required
+`specs.receives filled result`. A missing compiler, parse error, timeout
+or unrelated failure cannot satisfy this gate. No trading command selects
+the faulty implementation.
 
 ## P3 · Two candidates
 
