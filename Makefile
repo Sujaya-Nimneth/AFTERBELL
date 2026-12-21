@@ -43,3 +43,10 @@ rattle-verify:
 .PHONY: rattle-smoke
 rattle-smoke:
 	PYTHONPATH=. $(EXCHANGE)/.venv/bin/python $(EXCHANGE)/verified_session.py
+
+.PHONY: benchmark market-smoke
+benchmark:
+	@for n in 8 16 32 48 63; do $(EXCHANGE)/.venv/bin/python $(EXCHANGE)/benchmark.py $$n || exit 1; done
+
+market-smoke:
+	node tests/market.mjs

@@ -47,14 +47,20 @@ class Failure(RuntimeError):
         self.trace = {"field": field, "expected": expected, "actual": actual}
 
 
-def check(field: str, expected, actual):
+def check(field: str, expected, actual, owner: str = ""):
     if type(expected) is not type(actual) or expected != actual:
-        raise Failure(field, expected, actual)
+        raise Failure(f"{owner}.{field}" if owner else field, expected, actual)
 
 
-def bounded(field: str, value: int, maximum: int, minimum: int = 0) -> int:
+def bounded(
+    field: str, value: int, maximum: int, minimum: int = 0, owner: str = ""
+) -> int:
     if type(value) is not int or not minimum <= value <= maximum:
-        raise Failure(field, f"integer in [{minimum}, {maximum}]", value)
+        raise Failure(
+            f"{owner}.{field}" if owner else field,
+            f"integer in [{minimum}, {maximum}]",
+            value,
+        )
     return value
 
 
@@ -125,7 +131,7 @@ class State:
         for owner, a in self.accounts.items():
             for name, value in vars(a).items():
                 cap = MAX_CASH if name.endswith("Cash") else MAX_SHARES
-                bounded(f"{owner}.{name}", value, cap)
+                bounded(name, value, cap, 0, owner)
             cash = bounded("cash", cash + a.freeCash + a.heldCash, MAX_CASH)
             shares = bounded("shares", shares + a.freeShares + a.heldShares, MAX_SHARES)
         return cash, shares
@@ -371,17 +377,17 @@ def reconcile(state: State):
         volume = bounded("volume", volume + qty, MAX_VOLUME)
         for key in ("maker", "taker"):
             order = trade[key]
-            filled[order] = bounded(f"{order}.filled", filled[order] + qty, MAX_QTY)
+            filled[order] = bounded("filled", filled[order] + qty, MAX_QTY, 0, order)
     check("volume", volume, state.volume)
     cash = dict.fromkeys(state.accounts, 0)
     shares = dict.fromkeys(state.accounts, 0)
     bids, asks = set(), set()
     for key, order in state.orders.items():
         limit = order.limit
-        check(f"{key}.filled", filled[key], order.filled)
-        remaining = bounded(f"{key}.open", order.remaining, MAX_QTY)
-        cancelled = bounded(f"{key}.cancelled", order.cancelled, MAX_QTY)
-        check(f"{key}.original", limit.qty, order.filled + cancelled + remaining)
+        check("filled", filled[key], order.filled, key)
+        remaining = bounded("open", order.remaining, MAX_QTY, 0, key)
+        cancelled = bounded("cancelled", order.cancelled, MAX_QTY, 0, key)
+        check("original", limit.qty, order.filled + cancelled + remaining, key)
         if not remaining:
             continue
         check(f"{key}.tif", "GTC", limit.tif)
@@ -405,8 +411,8 @@ def reconcile(state: State):
     if bids and asks:
         check("uncrossed", True, -state.bids[0][0] < state.asks[0][0])
     for owner, a in state.accounts.items():
-        check(f"{owner}.heldCash", cash[owner], a.heldCash)
-        check(f"{owner}.heldShares", shares[owner], a.heldShares)
+        check("heldCash", cash[owner], a.heldCash, owner)
+        check("heldShares", shares[owner], a.heldShares, owner)
 
 
 def transition(
