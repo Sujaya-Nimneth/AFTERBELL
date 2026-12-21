@@ -68,11 +68,38 @@ try {
     return state;
   }
   await page.goto("http://127.0.0.1:3000");
-  await see("Python reference · Rattle unchecked");
+  const status = await (
+    await page.request.get("http://127.0.0.1:8000/api/kernel")
+  ).json();
+  const label =
+    "Python reference · Rattle " + status.rattle.targets.program.toLowerCase();
+  await click(label);
+  await see("Kernel & evidence");
+  const mode = page.getByLabel("Execution mode");
+  assert.equal(await mode.inputValue(), "reference");
+  for (const value of ["compare", "rattle"]) {
+    assert.equal(
+      await mode.locator('option[value="' + value + '"]').isDisabled(),
+      !!status.unavailable,
+    );
+  }
+  assert.deepEqual(await page.locator(".proofs dd").allTextContents(), [
+    status.model.targets.laws,
+    status.model.targets.mutation,
+    status.rattle.targets.program,
+    status.rattle.targets.mutation,
+    status.rattle.targets.differential,
+  ]);
+  if (status.unavailable) await see(status.unavailable);
+  await click("Close");
   await reset();
   await click("Step");
   await see("Step 1 of 4");
   await see("10 open");
+  await click(label);
+  await see("Reset the session to change modes.");
+  assert.ok(await mode.isDisabled());
+  await click("Close");
   await reset();
   await page.getByLabel("Quantity", { exact: true }).fill("11");
   await click("Buy HBR");
