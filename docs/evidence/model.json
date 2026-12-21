@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "kind": "model",
+  "at": "2026-12-21T08:06:14.102832+00:00",
+  "platform": "Darwin arm64 27.3.0",
+  "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "sourceDigest": "7abaecf6e28d80fb299b2386edea73b94582782a6d0fb65ff45d7a8b03e8733d",
+  "assumptions": {
+    "P1": "Two positive open quantities. The next decision uses the updated remainders.",
+    "P2": "Distinct parties, valid price at or below buyer limit, funded holds and bounded system totals.",
+    "P3": "Two eligible orders with distinct arrival numbers. Python supplies the pair.",
+    "P4": "Unique funded reservation. A repeat uses the returned open quantity."
+  },
+  "targets": {
+    "laws": {
+      "command": [
+        "$RATTLE_HOME/antt/target/release/antt",
+        "check",
+        "--no-cache",
+        "src"
+      ],
+      "exit": 0,
+      "seconds": 0.242,
+      "childPeakKiBSoFar": 83136,
+      "diagnostic": "src/Lib.antt: 20 declaration(s) admitted, 0 rejected, 0 with holes\nantt-project.json: library `laws`: 1 module(s), 20 declaration(s) admitted, 0 not, with 21 module(s) of its dependencies (21 elaborated); native code enabled (nat: \"native-extensions\" in the project file): it answered in the checks of 508 kernel item(s) of this library or of what it reaches\nantt-project.json: 1 library checked together: 1 module(s), 20 declaration(s) admitted, 0 not, in 0.22 s",
+      "outcome": "Passed"
+    },
+    "mutation": {
+      "command": [
+        "$RATTLE_HOME/antt/target/release/antt",
+        "check",
+        "--no-cache",
+        "src"
+      ],
+      "exit": 1,
+      "seconds": 0.239,
+      "childPeakKiBSoFar": 85856,
+      "diagnostic": "src/Lib.antt:36:35: TypeMismatch: in `buyer_credit`: expected type `receives f (settle f requested p l)`, but this has type `(settle f requested p l).2 ≡ (settle f requested p l).2`\n  computed as far as they go, the two types are `Path ℕ requested f` (expected) and `Path ℕ requested requested` (found)\nsrc/Lib.antt:62:6: NoProofFound: in `c3`: change the statement, or bring in a hypothesis that makes it hold — `grind`: the goal does not follow.\n  The hypotheses hold, and the goal fails, where it asks for `settle 3 7 10000 10100 ≡ (300, 30300, 3, 30000, 3)`\nsrc/Lib.antt: 18 declaration(s) admitted, 2 rejected, 0 with holes\nantt-project.json: library `laws`: 1 module(s) (1 with errors), 18 declaration(s) admitted, 2 not, with 21 module(s) of its dependencies (21 elaborated); native code enabled (nat: \"native-extensions\" in the project file): it answered in the checks of 506 kernel item(s) of this library or of what it reaches\nantt-project.json: 1 library checked together: 1 module(s), 1 with errors, 18 declaration(s) admitted, 2 not, in 0.23 s",
+      "outcome": "Passed"
+    }
+  },
+  "checkerSha256": "3080671c44d233d5ee60cdcf36f118ca52e45e6b297b1f83cd223af54150ffdf"
+}

@@ -1,7 +1,7 @@
 -- Units are shares and cents. Debits are magnitudes, never wrapped negatives.
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from native.Bool use ltb
-from std.Bool use cond
+from native.Bool use ltb, eqb
+from std.Bool use Bool, cond
 from std.Path use ◌≡◌
 
 abbrev pub size : ℕ → ℕ → ℕ
@@ -29,9 +29,6 @@ abbrev pub funded : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type
 funded f l cash held shares proceeds stock =
     (f * l ≤ held) × (f ≤ stock) ×
     (cash + held + proceeds ≤ 100000000000000) × (shares + stock ≤ 1000000000)
-
-from native.Bool use eqb
-from std.Bool use Bool
 
 -- True means choose the left candidate. Eligibility belongs to the book.
 abbrev pub first : Bool → ℕ → ℕ → ℕ → ℕ → Bool

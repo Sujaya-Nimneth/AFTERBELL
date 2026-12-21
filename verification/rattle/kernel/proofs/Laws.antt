@@ -1,9 +1,10 @@
 -- These lemmas also check directly in AnTT, independently of MIR generation.
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from native.Nat use mul-le-mul, mul-le-mul_left, mul-sub
-from std.Logic use inl, inr, ◌⊎◌
+from std.Bool use Bool, true, false
+from std.Logic use ◌⊎◌
 from std.Path use refl, ◌≡◌
-from Rattle.hbr.specs use Delta, funded, receives, size, transfers, valid
+from Rattle.hbr.specs use Delta, first, released, funded, receives, size, transfers, valid
 
 pub fill_law : (r i : ℕ) → 0 < r → 0 < i →
     (0 < size r i) × (size r i ≤ r) × (size r i ≤ i) ×
@@ -60,9 +61,6 @@ pub c3 : valid 3 7 10000 10100 × funded 3 10100 29300 70700 0 70000 3 ×
     (settle 3 7 10000 10100 ≡ (300, 30300, 3, 30000, 3))
 c3 = grind
 
-from std.Bool use Bool, true, false
-from Rattle.hbr.specs use first, released
-
 pub price_priority : (a t b u : ℕ) → a < b →
     (first true a t b u ≡ true) × (first true b u a t ≡ false) ×
     (first false a t b u ≡ false) × (first false b u a t ≡ true)
@@ -90,3 +88,20 @@ release_balance free held amount cap enough bounded = grind
 pub cancel_example : (40400 ≤ 40400) × (29600 + 40400 ≤ 100000000000000) ×
     (released true 4 10100 ≡ (40400, 0, 0))
 cancel_example = grind
+
+pub example_priority : (9980 < 9990) × (1 < 2) ×
+    (first true 9980 3 9990 1 ≡ true) × (first false 9990 1 9990 2 ≡ true)
+example_priority = grind
+
+-- For a funded bid, removal of the open quantity frees exactly its obligation.
+pub bid_balance : (free held q l : ℕ) → q * l ≤ held → free + held ≤ 100000000000000 →
+    (free + (released true q l).0 + (held - (released true q l).0) ≡ free + held) ×
+    (free + (released true q l).0 ≤ 100000000000000) ×
+    (held - (released true q l).0 ≤ 100000000000000)
+bid_balance free held q l enough bounded = release_balance free held (q * l) 100000000000000 enough bounded
+
+pub ask_balance : (free held q l : ℕ) → q ≤ held → free + held ≤ 1000000000 →
+    (free + (released false q l).1 + (held - (released false q l).1) ≡ free + held) ×
+    (free + (released false q l).1 ≤ 1000000000) ×
+    (held - (released false q l).1 ≤ 1000000000)
+ask_balance free held q l enough bounded = release_balance free held q 1000000000 enough bounded

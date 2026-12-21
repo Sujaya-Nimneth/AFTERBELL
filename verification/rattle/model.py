@@ -58,7 +58,8 @@ def main():
         reject_shortcuts(work.rglob("*.antt"))
         good, log = run(command, source.parents[1], "laws", 240)
         data["targets"]["laws"] = good
-        if good["exit"] == 0 and log.strip():
+        good["command"][0] = "$RATTLE_HOME/antt/target/release/antt"
+        if good["exit"] == 0 and "0 rejected, 0 with holes" in log:
             good["outcome"] = "Passed"
         save(data)
         if good["outcome"] != "Passed":
@@ -66,7 +67,14 @@ def main():
         mutate(source, "f * l, f, f * p, f)", "f * l, requested, f * p, f)")
         bad, log = run(command, source.parents[1], "laws-negative", 240)
         data["targets"]["mutation"] = bad
-        if bad["exit"] == 1 and "buyer_credit" in log and "TypeMismatch" in log:
+        bad["command"][0] = good["command"][0]
+        if (
+            bad["exit"] == 1
+            and "TypeMismatch: in `buyer_credit`" in log
+            and "Path ℕ requested f" in log
+            and "NoProofFound: in `c3`" in log
+            and "2 rejected, 0 with holes" in log
+        ):
             bad["outcome"] = "Passed"
         if digest("model") != data["sourceDigest"]:
             raise RuntimeError("Sources changed during verification")
