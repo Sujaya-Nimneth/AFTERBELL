@@ -1,7 +1,7 @@
 # HBR exchange rules · Phase 2
 
 AFTERBELL is a single-symbol simulation with immediate settlement in play money.
-All displayed orders are visible. There are no fees, interest, margin, shorts,
+All resting quantities are public. There are no fees, interest, margin, shorts,
 fractional shares, hidden liquidity or trading halts. The API starts with the
 [ten-share endowment](../contracts/ten-shares.json). Engine tests can start with
 other funded accounts. Only reset can replace the opening endowment.
@@ -24,8 +24,9 @@ The ticket accepts unsigned ASCII dollar strings with digits before the optional
 point and one or two digits after it. Split the string and pad fractional digits
 to cents. Never round user input. Quantities use digits only. JSON commands use
 strict integers in cents and shares. Booleans, floats, excess fields and unknown
-variants fail validation. Every wire integer is safe in JavaScript. Any future
-extension outside ±(2^53 − 1) must use decimal strings on the wire.
+variants fail validation. All valid values fit JavaScript's
+safe integer range. Diagnostics encode integers outside ±(2^53 − 1) as decimal
+strings on the wire.
 
 The maximum price times the maximum quantity is 10^14 cents. A funded order
 cannot increase system cash or shares. Validate balances, available holds and
@@ -89,3 +90,18 @@ original = filled + cancelled + open for every order. Only then publish the
 candidate. Internal failures discard the entire candidate. Return a reason code
 and the first failing command, proposed sequence, field and expected/actual
 values where available. These are executable checks. Rattle remains unchecked.
+
+| Outcome | Codes |
+| --- | --- |
+| Accepted order with a cancelled remainder | `closeReason` is `CANCEL`, `IOC` or `SELF_MATCH` |
+| Invalid request (422) | `INVALID_COMMAND` |
+| Identity or lifecycle rejection (409) | `COMMAND_CONFLICT`, `UNKNOWN_OWNER`, `ORDER_USED`, `UNKNOWN_ORDER`, `CLOSED_ORDER`, `WRONG_OWNER` |
+| Funding or capacity rejection (409) | `INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`, `BOOK_FULL`, `SEQUENCE_LIMIT`, `ID_LIMIT` |
+| Internal abort (500) | `INVARIANT_FAILED` or `INTERRUPTED` |
+
+The [differential tests](../services/exchange/test_differential.py) compare the
+two price-time heaps to a stable sorted list. The oracle tracks net ownership
+and derives holds from open orders. For each of ten fixed seeds it runs ten
+fresh books of 128 commands. A separate Hypothesis state machine shrinks failing
+histories. The [matching tests](../services/exchange/test_matching.py) include
+the eight-share sweep and an interruption during the second settlement.
