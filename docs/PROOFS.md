@@ -14,7 +14,8 @@ not establish end-to-end correctness or suitability for financial use.
 | P4 · Release and repeat | Passed | Passed |
 | Reject requested-quantity credit | Passed | Passed |
 
-[Model report](evidence/model.json) · [Reproduction instructions](../verification/rattle/README.md)
+[Model report](evidence/model.json) · [Linux report](evidence/rattle.json)
+· [Reproduction instructions](../verification/rattle/README.md)
 · [AnTT specification](../verification/rattle/kernel/specs/Lib.antt)
 · [Laws and examples](../verification/rattle/kernel/proofs/Laws.antt)
 · [Rattle source](../verification/rattle/kernel/src/lib.rt)
@@ -35,7 +36,7 @@ Trust includes the toolchain, front end, AnTT checker and native arithmetic,
 upstream definitions, host and private caches. No application-specific axioms
 were added. The compiler itself is trusted even when its last two bootstrap
 stages match. The upstream machine model assumes x86-64-v3 and Linux 6.18
-system call semantics. The measured run used AVX2 and Linux 6.6.159+.
+system call semantics. The VM advertised x86-64-v3 and AVX2 and ran Linux 6.6.159+.
 The host preflight does not prove compatibility with every machine model
 assumption. Resource exhaustion can still abort the program.
 
@@ -94,6 +95,11 @@ was `returns-clause-buyer_credit` at line 26. The result contained
 or unrelated failure cannot satisfy this gate. No trading command selects
 the faulty implementation.
 
+The actual Rattle counterexample used requested = 1, filled = 0 and both
+prices zero. The pure contract covers all u32 inputs. The bridge rejects
+that input. The independently checked `c3` witness and the Python fault
+injection test demonstrate the same violation on a valid partial fill.
+
 ## P3 · Two candidates
 
 For two eligible candidates with positive prices and distinct arrivals in
@@ -139,3 +145,24 @@ commit and refusal of an already closed order are Python responsibilities.
   runner, contracts and differential inputs. Only a current local Linux report
   with all three targets **Passed** and a matching executable hash enables
   Compare or Rattle. Archived reports are read-only evidence.
+
+## Measured run on 2026-12-21
+
+The compiler bootstrapped in 19,024 seconds on an eight-CPU, 50.99 GiB
+Colab VM. The first verification attempt stopped on a conflicting proof
+name. After renaming the model function, the diagnostic program build passed
+in 537.199 seconds. The separate clean gate then produced the linked Linux
+report. Both positive builds produced the same executable SHA-256.
+
+| Clean check | Wall time | Observed result |
+| --- | ---: | --- |
+| Program and dependencies | 629.084 s | Exit 0, 65 Bazel actions |
+| Deliberate mutation | 87.353 s | Exit 1, only the buyer credit goal failed |
+| Differential replay | 5.875 s | 12,800 commands, ten seeds, 256 boundary groups, 12 invalid frames |
+
+The runner recorded a largest child peak RSS of 8,916,952 KiB (8.50 GiB)
+across the two builds. This is a process high-water mark. Concurrent memory
+use across all workers was not measured. The separate API smoke test passed
+in reference, compare and Rattle modes, with four original commands and four
+retries per mode. Both subprocess modes used six frames including the
+startup probe, with no additional frames for retries.
