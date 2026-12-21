@@ -1,48 +1,42 @@
-# AFTERBELL · Phase 3 paused by user on 2026-12-21
+# AFTERBELL · Phase 3 verification in progress · 2026-12-21
 
-**Resume Phase 3 only on testing-main. First inspect the existing
-[Colab notebook](https://colab.research.google.com/drive/1IBOnea0gXFPSG7Vy8qyD_cFbxYE_asue)
-in Chrome. Do not rerun all cells.** At 13:37 Colombo, cell 5 was waiting
-on the official compiler bootstrap at Stage 0, about 12 minutes elapsed.
-The notebook runs independently of Codex. High RAM CPU on the user's AI Pro
-allowance showed 0.26 units/h, x86-64 Linux, AVX2, 8 CPUs, 50.99 GiB RAM
-and 225 GiB initially free. Do not buy units or change runtime.
+Stay on testing-main. Check the live [Colab notebook](https://colab.research.google.com/drive/1IBOnea0gXFPSG7Vy8qyD_cFbxYE_asue)
+in Chrome first. Do not restart the runtime or rerun all cells. At 18:15
+Colombo the original bootstrap (PID 4366) was in Stage 2 after 4 h 50 min.
+The High RAM CPU VM has 8 x86-64 CPUs, AVX2 and 50.99 GiB. Use the existing
+allowance only. No Drive mount or Git credentials needed.
 
-- Colab has the pinned public anthropics/rattle checkout at
-  `/content/afterbell-tools/rattle` (RATTLE_HOME), revision
-  `3237c1496bb7566637d2bacf51c67d8c984d4e56`, Rust nightly 2026-08-15,
-  musl and Bazelisk with Bazel 9.3.1. Read `/content/afterbell-tools/bootstrap.log`
-  and cell 5 output. Check `build.poll()` in the original Python session and
-  `$RATTLE_HOME/rattle/build/rattle` after completion. The VM is temporary.
-  No Drive mount, Git tokens, project bundle or AFTERBELL proof jobs in Colab.
-- Only the compiler build is running. After success, transfer a reviewed
-  subset of tracked files via the notebook's Files panel (Makefile,
-  verification/rattle, services/exchange and contracts). Use a new directory,
-  install uv 0.14.0 and sync frozen Python dependencies as in Makefile.
-  Run `make rattle-preflight` and `make rattle-verify` with the notebook PATH
-  and RATTLE_HOME. Debug the external Bazel program, its proofs and mutation
-  diagnostic against the actual output. Preserve the report and reproducible
-  failures from verification/rattle/.evidence before the VM goes away.
-- **Rattle program, Rattle mutation and real differential all Unchecked.**
-  The Mac preflight and Linux gate exit 2 here as intended. The standalone
-  AnTT model passed (20 declarations, 0 holes) and the mutated copy failed
-  buyer_credit and c3. See [actual model evidence](docs/evidence/model.json).
-  Recheck with `make antt` using the locally built checker in the ignored
-  `.tools/upstream/rattle/antt/target/release` (cargo +1.100.0 build
-  --locked --release -j 2 -p antt from that checkout's antt directory).
-  Regenerate the archived report after any digest input changes.
-- Local checks passed during development, including 132 pytest tests, tsc,
-  1280×800 dev Chrome smoke with the evidence dialog and ten-share trace,
-  and `make portable-kernel` (rustc only, 12,800 commands, 256 boundary
-  groups and 12 malformed frames). Local servers stopped. Rerun final checks.
-- Still required: Linux checks and evidence, test real API modes, update
-  docs/PROOFS.md and docs/MODEL.md (still Phase 2), Linux instructions,
-  trusted runner workflow if supported, final setup/test/build/smoke,
-  lint/format and RESUME. Private repo had zero self-hosted runners and
-  standard hosted Linux has 8 GB RAM. No push, PR or merge yet.
-  testing-main fast-forwarded to faacbfe before local commits. Follow
-  the original Git instructions and preserve the branch. Never merge if
-  required verification fails or remains blocked. No Phase 4 without approval.
+In Colab's Terminal check these paths. The terminal can work even while
+the notebook says it is resuming execution.
+
+```sh
+export B=/content/afterbell-tools P=/content/hbr1
+export RATTLE_HOME=$B/rattle PATH=$B/bin:$HOME/.cargo/bin:$PATH BAZELISK_HOME=$B/bazelisk
+umask 077
+cd "$P"
+grep ^Stage "$B/bootstrap.log"
+tail -c 600 "$B/bootstrap.log"
+tail -c 600 "$B/gate.log"
+```
+
+- PID 286646 waits for the compiler and stage 4/5 equality, then copies
+  the compiler to /content/hbr-compiler-3237c14 and runs make rattle-preflight,
+  make rattle-verify and make rattle-smoke. Preserve the compiler privately
+  if possible. Transfer only reviewed JSON evidence to docs/evidence and
+  confirm source digests. No Linux proof verdict yet. See [workflow](verification/rattle/README.md)
+  and [claims](docs/PROOFS.md). Debug any diagnostic against upstream source.
+- The VM has the checked verification subset at bca48cd plus the two updated
+  smoke test files at 699d12e with matching SHA-256, frozen Python deps,
+  pinned Bazel and upstream source. Bazel analysis passed with no actions.
+  Both Linux and Mac ran 132 passing pytest tests. Mac setup, tsc, build,
+  Ruff, Prettier, actionlint and portable-kernel passed. The [AnTT model](docs/evidence/model.json)
+  passed with zero holes and rejected the mutant. Mac Rattle preflight
+  and API smoke correctly report incompatible hardware. Zero self-hosted
+  runners available. The workflow is manual only.
+- Still required before merge: actual Linux proof and comparison results,
+  final validation including Chrome smoke, docs and handoff update, push,
+  PR and check review. Do not merge on missing or failed verification.
+  Preserve testing-main and wait for explicit permission before Phase 4.
 
 ## Phase 2 baseline
 
