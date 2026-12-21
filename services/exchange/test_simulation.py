@@ -160,3 +160,41 @@ def test_funding_and_capacity():
         freeCash=10000000, freeShares=500
     )
     assert s.book.sequence == MAX_SEQUENCE
+
+
+def test_parent_quantity_split_and_scheduled_again():
+    cfg = Scenario(
+        preset="Institutional sell-off",
+        mix={"institution": 2, "maker": 2},
+        shock=1,
+        quantity=163,
+    )
+    s = run(Session(cfg), 6)
+    assert [
+        e["qty"]
+        for e in s.events
+        if e.get("owner", "").startswith("institution") and e["kind"] == "limit"
+    ] == [80, 80, 2, 1]
+
+
+def test_information_boundary_and_independent_streams():
+    news = Scenario(preset="Normal session", events=[Event(tick=100, kind="rates up")])
+    a = run(Session(news), 99)
+    b = run(Session(Scenario(preset="Normal session")), 99)
+    assert a.events == b.events
+    assert a.book == b.book
+    a.step()
+    assert a.tape().valuation == -100
+    assert not a.live(a.agents["value-1"])
+    a.agents["maker-1"].random.random()
+    assert (
+        a.agents["noise-1"].random.getstate() == b.agents["noise-1"].random.getstate()
+    )
+
+
+def test_non_default_seed_and_empty_intervals():
+    s = run(Session(Scenario(seed=942, preset="Normal session")), 100)
+    assert s.events != run(Session(Scenario(preset="Normal session")), 100).events
+    assert s.snapshot()["ohlc"]["high"] == max(f["priceCents"] for f in s.book.fills)
+    idle = run(Session(Scenario(preset="Normal session", mix={"value": 1})))
+    assert idle.snapshot()["bars"] == [] and idle.snapshot()["ohlc"] is None

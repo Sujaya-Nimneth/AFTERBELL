@@ -88,6 +88,15 @@ class Scenario(Strict):
                     self.parameters.get(name, DEFAULTS.get(role, Parameters())),
                 )
 
+    def allocations(self):
+        count = self.mix.get("institution", 0)
+        # Split a single parent quantity, in stable account order.
+        return {
+            f"institution-{i + 1}": self.quantity // count
+            + int(i < self.quantity % count)
+            for i in range(count)
+        }
+
     @model_validator(mode="after")
     def validate_session(self):
         if (
@@ -98,14 +107,19 @@ class Scenario(Strict):
         population = {n: p for n, _, _, p in self.population()}
         if self.parameters.keys() - population.keys():
             raise ValueError("Parameters require an active agent")
-        if self.preset in ("Flash crash", "Institutional sell-off") or any(
+        sales = int(self.preset in ("Flash crash", "Institutional sell-off")) + sum(
             e.kind == "sell-off" for e in self.events
-        ):
-            p = population.get("institution-1")
-            if not p or min(p.risk, p.shares) < self.quantity:
-                raise ValueError(
-                    "Fund the first institution and its risk allowance for the sale"
-                )
+        )
+        if sales:
+            allocations = self.allocations()
+            if not allocations:
+                raise ValueError("Sell programs require an institution")
+            for name, qty in allocations.items():
+                p = population[name]
+                if min(p.risk, p.shares) < sales * qty:
+                    raise ValueError(
+                        f"Fund {name} and its risk allowance for {sales * qty} shares"
+                    )
         return self
 
 

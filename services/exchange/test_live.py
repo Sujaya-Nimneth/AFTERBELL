@@ -1,5 +1,6 @@
 import pytest
 from api import app
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from live import Control, Market
 from test_simulation import order
@@ -76,5 +77,5 @@ def test_freeze():
 
     m.guard(broken)
     assert m.session.frozen
-    with pytest.raises(Exception, match="Session over"):
+    with pytest.raises(HTTPException, match="Session over"):
         m.control(Control(action="play"), 0)

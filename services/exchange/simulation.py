@@ -145,6 +145,8 @@ class Session:
                     reason=order.closeReason,
                     posting=self.book.ledger[-1],
                 )
+        if self.complete or len(self.receipts) + 1 == MAX_IDS:
+            self.running = False
         self.receipts[c.id] = (c, result)
         return result
 
@@ -229,6 +231,12 @@ class Session:
         self.emit(
             "news", news=kind, magnitude=event.magnitude, valuation=self.valuation
         )
+        if kind in MOVES:
+            # Reassess stale private limits only once the announcement is public.
+            for a in self.agents.values():
+                if a.role == "value" and a.p.sensitivity:
+                    for key in self.live(a):
+                        self.cancel(a, key)
         if kind == "shortage":
             self.thin_until = self.tick + 60
             for a in self.makers:
@@ -236,9 +244,10 @@ class Session:
                     if self.book.orders[key].limit.side == "buy":
                         self.cancel(a, key)
         if kind == "sell-off":
-            a = self.agents["institution-1"]
-            a.program += self.config.quantity
-            a.due = self.tick
+            for name, qty in self.config.allocations().items():
+                a = self.agents[name]
+                a.program += qty
+                a.due = self.tick
         if kind in ("panic", "recession"):
             self.stress_until = self.tick + 60
 
