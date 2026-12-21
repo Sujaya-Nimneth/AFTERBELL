@@ -24,16 +24,23 @@ def snapshot(state: State):
         "symbol": fixture["symbol"],
         "referenceCents": fixture["referenceCents"],
         "example": fixture["commands"],
-        "manual": [c.model_dump() for c in state.commands]
+        "manual": [c.model_dump(exclude_defaults=True) for c in state.commands]
         != fixture["commands"][: len(state.commands)],
         "accounts": {key: asdict(balance) for key, balance in state.accounts.items()},
         "orders": {
             key: dict(
-                **o.limit.model_dump(), remaining=o.remaining, cancelled=o.cancelled
+                **o.limit.model_dump(),
+                arrival=o.arrival,
+                remaining=o.remaining,
+                filled=o.filled,
+                cancelled=o.cancelled,
+                closeReason=o.closeReason,
             )
             for key, o in state.orders.items()
         },
-        "commands": [c.model_dump() for c in state.commands],
+        "commands": [c.model_dump(exclude_defaults=True) for c in state.commands],
+        "sequence": state.sequence,
+        "volume": state.volume,
         "fills": state.fills,
         "ledger": state.ledger,
         "cash": cash,

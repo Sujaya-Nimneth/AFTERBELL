@@ -3,9 +3,15 @@ from domain import MAX_PRICE, MAX_QTY, Action, Limit, Market
 from pydantic import TypeAdapter, ValidationError
 
 parse = TypeAdapter(Action).validate_python
-order = dict(
-    id="c", kind="limit", order="o", owner="S1", side="buy", qty=1, limitCents=1
-)
+order = {
+    "id": "c",
+    "kind": "limit",
+    "order": "o",
+    "owner": "S1",
+    "side": "buy",
+    "qty": 1,
+    "limitCents": 1,
+}
 
 
 def test_bounds_and_defaults():
@@ -26,18 +32,18 @@ def test_strict_positive_integers(field, value):
 @pytest.mark.parametrize(
     "change",
     [
-        dict(id=""),
-        dict(owner="ø"),
-        dict(order="a" * 49),
-        dict(owner="S\n"),
-        dict(qty=MAX_QTY + 1),
-        dict(limitCents=MAX_PRICE + 1),
-        dict(tif="DAY"),
-        dict(kind="market", tif="GTC"),
-        dict(kind="cancel"),
-        dict(side="bid"),
-        dict(kind="trade"),
-        dict(unknown=True),
+        {"id": ""},
+        {"owner": "ø"},
+        {"order": "a" * 49},
+        {"owner": "S\n"},
+        {"qty": MAX_QTY + 1},
+        {"limitCents": MAX_PRICE + 1},
+        {"tif": "DAY"},
+        {"kind": "market", "tif": "GTC"},
+        {"kind": "cancel"},
+        {"side": "bid"},
+        {"kind": "trade"},
+        {"unknown": True},
     ],
 )
 def test_malformed(change):
