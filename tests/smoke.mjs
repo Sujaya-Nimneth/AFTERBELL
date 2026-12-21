@@ -72,7 +72,9 @@ try {
     await page.request.get("http://127.0.0.1:8000/api/kernel")
   ).json();
   const label =
-    "Python reference · Rattle " + status.rattle.targets.program.toLowerCase();
+    "Python reference · Rattle " +
+    status.rattle.targets.program.toLowerCase() +
+    (status.rattle.origin === "Archived" ? " (archived)" : "");
   await click(label);
   await see("Kernel & evidence");
   const mode = page.getByLabel("Execution mode");
@@ -91,6 +93,19 @@ try {
     status.rattle.targets.differential,
   ]);
   if (status.unavailable) await see(status.unavailable);
+  const provenance = await page.locator(".provenance").allTextContents();
+  for (const run of [status.model, status.rattle]) {
+    if (run.at) {
+      assert.ok(
+        provenance.some(
+          (text) =>
+            text.includes(run.origin) &&
+            text.includes(run.platform) &&
+            text.includes(run.sourceDigest.slice(0, 12)),
+        ),
+      );
+    }
+  }
   await click("Close");
   await reset();
   await click("Step");

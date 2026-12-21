@@ -62,7 +62,8 @@ function Header({
   const label = info
     ? modes[info.mode] +
       " · Rattle " +
-      info.rattle.targets.program.toLowerCase()
+      info.rattle.targets.program.toLowerCase() +
+      (info.rattle.origin === "Archived" ? " (archived)" : "")
     : "Kernel status";
   const results = info && [
     ["AnTT mathematical laws", info.model.targets.laws],
