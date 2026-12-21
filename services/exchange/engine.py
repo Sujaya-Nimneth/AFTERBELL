@@ -29,10 +29,20 @@ class Rejected(ValueError):
         self.code = code
 
 
+def diagnostic(value):
+    """Keep invalid kernel outputs safe for JSON and JavaScript consumers."""
+    if type(value) is int:
+        return value if abs(value) < 2**53 else str(value)
+    if isinstance(value, (str, bool, tuple)):
+        return value
+    return type(value).__name__
+
+
 class Failure(RuntimeError):
     """First failed internal check. Never expose the staged candidate."""
 
     def __init__(self, field: str, expected, actual):
+        expected, actual = diagnostic(expected), diagnostic(actual)
         super().__init__(f"{field}: expected {expected}, got {actual}")
         self.trace = {"field": field, "expected": expected, "actual": actual}
 
@@ -265,7 +275,9 @@ def place(state: State, cmd: Limit | Market, kernel: Kernel):
     while opposite and incoming.remaining:
         maker = state.orders[opposite[0][2]]
         price = maker.limit.limitCents
-        if price > cmd.limitCents if buying else price < cmd.limitCents:
+        if (buying and price > cmd.limitCents) or (
+            not buying and price < cmd.limitCents
+        ):
             break
         if maker.limit.owner == cmd.owner:
             release(state, incoming, "SELF_MATCH")
