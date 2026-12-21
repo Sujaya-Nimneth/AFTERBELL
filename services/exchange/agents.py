@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from random import Random
 from typing import Literal
 
-from domain import Balance, MAX_PRICE
+from domain import MAX_PRICE, Balance
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Role = Literal[
@@ -45,16 +45,16 @@ class Event(Strict):
     magnitude: int = Field(default=100, ge=1, le=1000)
 
 
-DEFAULT_MIX = dict(
-    maker=4,
-    value=5,
-    momentum=5,
-    noise=10,
-    institution=1,
-    seeker=3,
-    panic=2,
-    reversion=2,
-)
+DEFAULT_MIX = {
+    "maker": 4,
+    "value": 5,
+    "momentum": 5,
+    "noise": 10,
+    "institution": 1,
+    "seeker": 3,
+    "panic": 2,
+    "reversion": 2,
+}
 DEFAULTS = {
     "maker": Parameters(size=22, edge=5),
     "value": Parameters(size=16, edge=170),

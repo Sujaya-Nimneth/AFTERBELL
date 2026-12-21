@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from agents import Event, Scenario
-from domain import Balance, Cancel, Limit, MAX_SEQUENCE
+from domain import MAX_SEQUENCE, Balance, Cancel, Limit
 from engine import Reference, Rejected, reconcile
 from rattle import Compare
 from simulation import Session
@@ -100,7 +100,14 @@ def test_statistics_and_partial_execution():
     s.submit(order("sell", "sell", 9998, 1, "noise-1"))
     d = s.snapshot()
     assert d["bars"] == [
-        dict(tick=0, open=10007, high=10007, low=9998, close=9998, volume=3)
+        {
+            "tick": 0,
+            "open": 10007,
+            "high": 10007,
+            "low": 9998,
+            "close": 9998,
+            "volume": 3,
+        }
     ]
     assert d["volatility"] == pytest.approx(abs(log(9998 / 10007)))
     assert d["drawdown"] == pytest.approx(9 / 10007)

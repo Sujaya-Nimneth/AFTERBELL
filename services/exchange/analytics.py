@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import log, sqrt
+
 from agents import REFERENCE
 
 
@@ -50,7 +51,7 @@ class Analytics:
         p, q = fill["priceCents"], fill["qty"]
         t = tick // 60 * 60
         bar = self.bars.setdefault(
-            t, dict(tick=t, open=p, high=p, low=p, close=p, volume=0)
+            t, {"tick": t, "open": p, "high": p, "low": p, "close": p, "volume": 0}
         )
         bar.update(
             high=max(p, bar["high"]),
@@ -104,16 +105,18 @@ class Analytics:
 
         bids, asks = levels(state.bids, True), levels(state.asks, False)
         spread = asks[0][0] - bids[0][0] if bids and asks else None
-        return dict(
-            last=self.last,
-            bars=list(self.bars.values()),
-            volume=state.volume,
-            bids=bids,
-            asks=asks,
-            spread=spread,
-            activity=self.activity.copy(),
-            drawdown=self.drawdown,
-            volatility=sqrt(self.variance),
-            liquidity=sum(q for price, q in bids + asks if abs(price - p) * 100 <= p),
-            ranks=ranks,
-        )
+        return {
+            "last": self.last,
+            "bars": list(self.bars.values()),
+            "volume": state.volume,
+            "bids": bids,
+            "asks": asks,
+            "spread": spread,
+            "activity": self.activity.copy(),
+            "drawdown": self.drawdown,
+            "volatility": sqrt(self.variance),
+            "liquidity": sum(
+                q for price, q in bids + asks if abs(price - p) * 100 <= p
+            ),
+            "ranks": ranks,
+        }

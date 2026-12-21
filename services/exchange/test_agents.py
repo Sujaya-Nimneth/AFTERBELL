@@ -1,4 +1,5 @@
 from dataclasses import replace
+
 import pytest
 from agents import Agent, Parameters, Scenario, Tape
 from domain import Balance
@@ -52,13 +53,13 @@ def test_program():
 @pytest.mark.parametrize(
     "change",
     [
-        dict(mix={"maker": 64}),
-        dict(seed=True),
-        dict(mix={"noise": 1}),
-        dict(shock=720),
-        dict(threshold=0),
-        dict(quantity=3001),
-        dict(parameters={"missing": {}}),
+        {"mix": {"maker": 64}},
+        {"seed": True},
+        {"mix": {"noise": 1}},
+        {"shock": 720},
+        {"threshold": 0},
+        {"quantity": 3001},
+        {"parameters": {"missing": {}}},
     ],
 )
 def test_invalid(change):

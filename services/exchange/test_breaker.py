@@ -1,6 +1,6 @@
 import pytest
 from domain import Balance, Limit
-from engine import Breaker, Reference, State, transition, reconcile
+from engine import Breaker, Reference, State, reconcile, transition
 
 rule = Breaker(10000, 700)
 

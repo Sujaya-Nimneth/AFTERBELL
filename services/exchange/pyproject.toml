@@ -2,7 +2,12 @@
 name = "afterbell-exchange"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi<1", "pydantic>=2,<3", "uvicorn<1"]
+dependencies = [
+    "fastapi<1",
+    "pydantic>=2,<3",
+    "uvicorn<1",
+    "websockets>=14,<17",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx2", "hypothesis"]

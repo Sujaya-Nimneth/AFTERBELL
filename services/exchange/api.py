@@ -1,5 +1,6 @@
 """Single writer for the local HBR session, including idempotent HTTP results."""
 
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -8,13 +9,16 @@ from pathlib import Path
 from threading import Lock
 from typing import Literal
 
+from agents import Scenario
 from domain import MAX_IDS, MAX_SEQUENCE, Action, Balance
 from engine import Failure, Reference, Rejected, State, transition
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from live import market, router
 from pydantic import BaseModel, ConfigDict
 from rattle import Compare, Process, Rattle
+from simulation import Session
 
 from verification.rattle import evidence
 
@@ -73,14 +77,21 @@ class Receipt:
 
 @asynccontextmanager
 async def lifespan(app):
+    task = asyncio.create_task(market.clock())
     try:
         yield
     finally:
+        task.cancel()
+        with market.lock:
+            market.session.running = False
+            if market.child:
+                market.child.close()
         if process:
             process.close()
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(router)
 writer = Lock()
 kernel = Reference()
 mode = "reference"
@@ -106,8 +117,7 @@ def status():
     }
 
 
-def activate(selected):
-    global mode, process, kernel, frozen
+def make_kernel(selected):
     candidate, child = Reference(), None
     if selected != "reference":
         reason = evidence.unavailable()
@@ -124,6 +134,12 @@ def activate(selected):
         except Exception:
             child.close()
             raise
+    return candidate, child
+
+
+def activate(selected):
+    global mode, process, kernel, frozen
+    candidate, child = make_kernel(selected)
     if process:
         process.close()
     mode, process, kernel, frozen = selected, child, candidate, None
@@ -275,3 +291,18 @@ def freeze(trace):
         },
         status_code=503,
     )
+
+
+@app.post("/api/market")
+def create_market(config: Scenario):
+    with writer, market.lock:
+        child = None
+        try:
+            selected, child = make_kernel(mode)
+            session = Session(config, selected)
+        except Exception as exc:
+            if child:
+                child.close()
+            return JSONResponse({"detail": str(exc)}, status_code=503)
+        market.install(session, mode, child)
+        return JSONResponse(market.frame())

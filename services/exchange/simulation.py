@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from agents import Agent, Event, REFERENCE, Scenario, Tape
+from agents import REFERENCE, Agent, Event, Scenario, Tape
 from analytics import Analytics
 from domain import MAX_IDS, MAX_SEQUENCE, Action, Balance, Cancel, Limit
 from engine import Breaker, Reference, Rejected, State, transition
