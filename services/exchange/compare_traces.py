@@ -7,10 +7,12 @@ from contextlib import closing
 from pathlib import Path
 from random import Random
 
+from agents import Scenario
 from api import fixture, initial, snapshot
 from domain import MAX_PRICE, MAX_QTY, MAX_SEQUENCE
 from engine import Reference, Rejected, check, transition
 from rattle import REQUEST, Compare, Process, Rattle
+from simulation import Session
 from test_differential import SEEDS, histories, parse
 
 
@@ -113,10 +115,27 @@ def exercise(binary: Path, failure: Path, versions):
                     check("rejection", code, other)
                     check("economic trace", True, python == candidate)
                     count += 1
+            context.update(case="flash crash", seed=941)
+            control = Session(Scenario())
+            market = Session(Scenario(), compare)
+            while not control.complete:
+                context.update(tick=control.tick + 1)
+                control.step()
+                market.step()
+                check("event count", len(control.events), len(market.events))
+            check("market ledger", True, control.book == market.book)
+            check("market events", True, control.events == market.events)
+            check("market reopening", 720, market.halt_until)
             context.update(case="invalid frames")
             invalid = invalid_frames(binary)
             return {
                 "commands": count,
+                "market": {
+                    "commands": market.book.sequence,
+                    "fills": len(market.book.fills),
+                    "events": len(market.events),
+                    "volume": market.book.volume,
+                },
                 "seeds": SEEDS,
                 "decisions": compare.calls,
                 "boundaryGroups": 256,

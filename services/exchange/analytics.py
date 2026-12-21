@@ -105,9 +105,18 @@ class Analytics:
 
         bids, asks = levels(state.bids, True), levels(state.asks, False)
         spread = asks[0][0] - bids[0][0] if bids and asks else None
+        bars = [bar.copy() for bar in self.bars.values()]
         return {
             "last": self.last,
-            "bars": list(self.bars.values()),
+            "ohlc": {
+                "open": bars[0]["open"],
+                "high": self.peak,
+                "low": min(b["low"] for b in bars),
+                "close": self.last,
+            }
+            if bars
+            else None,
+            "bars": bars,
             "volume": state.volume,
             "bids": bids,
             "asks": asks,

@@ -173,6 +173,15 @@ def choose(selection: Selection):
 @app.exception_handler(RequestValidationError)
 async def malformed(request: Request, exc: RequestValidationError):
     error = exc.errors()[0]
+    if request.url.path == "/api/market":
+        return JSONResponse(
+            {
+                "code": "INVALID_SCENARIO",
+                "detail": error["msg"],
+                "trace": {"field": ".".join(map(str, error["loc"]))},
+            },
+            status_code=422,
+        )
     return JSONResponse(
         {
             "code": "INVALID_COMMAND",
@@ -301,6 +310,7 @@ def create_market(config: Scenario):
             selected, child = make_kernel(mode)
             session = Session(config, selected)
         except Exception as exc:
+            logging.getLogger(__name__).exception("Market initialization aborted")
             if child:
                 child.close()
             return JSONResponse({"detail": str(exc)}, status_code=503)
