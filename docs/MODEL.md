@@ -1,10 +1,11 @@
-# HBR exchange rules · Phase 3
+# HBR exchange rules · Phase 4
 
 AFTERBELL is a single-symbol simulation with immediate settlement in play money.
 All resting quantities are public. There are no fees, interest, margin, shorts,
-fractional shares, hidden liquidity or trading halts. The API starts with the
-[ten-share endowment](../contracts/ten-shares.json). Engine tests can start with
-other funded accounts. Only reset can replace the opening endowment.
+fractional shares or hidden liquidity. [Ten shares](../contracts/ten-shares.json)
+and [The 09:41 Shock](MARKET.md) have independent opening endowments and
+writers. Only reset or a new session can replace an endowment. Ten shares
+always trades continuously. The autonomous market adds a fictional halt.
 
 ## Domain and arithmetic
 
@@ -38,7 +39,7 @@ Check sequence capacity before incrementing. Reset starts a new ID namespace.
 
 ## Single writer and command results
 
-POST to `/api/commands` with `id`, `owner`, `order` and `kind`. The owner must
+For Ten shares, POST to `/api/commands` with `id`, `owner`, `order` and `kind`. The owner must
 exist. Both `limit` and `market` require `side` (buy or sell), `qty` and
 `limitCents`. Limit `tif` defaults to `GTC` (good until cancelled) or can be
 `IOC` (immediate or cancel). A market order is always IOC. Its required
@@ -59,6 +60,14 @@ only the command ID. Malformed input (422) and interrupted transitions consume
 nothing. At the ID cap only known IDs can be retried. At the sequence cap reset
 is required to trade again. These limits bound in-memory history.
 
+The autonomous market uses [session-scoped routes](MARKET.md#transport-and-evidence).
+A distinct lock serializes its clock, visitor commands and agent decisions.
+Visitor and agent actions pass through the same receipt and transition
+functions. The outer event tick counts seconds since 09:30:00. Multiple
+accepted commands can share a tick, each with its own arrival sequence.
+The visitor may only act for the visitor account. The bot prefix is reserved.
+The order endpoint returns the original event receipt on exact retry.
+
 ## Matching and settlement
 
 1. Reserve the full original quantity before matching. Bids move quantity times
@@ -75,7 +84,14 @@ is required to trade again. These limits bound in-memory history.
    | Buyer | +f × (L − p) | −f × L | +f | 0 |
    | Seller | +f × p | 0 | 0 | −f |
 
-4. A partially filled maker retains priority. Repeat until exhausted, blocked
+4. In the autonomous market, test each execution against the fixed reference
+   before taking another maker. With threshold T in basis points, trip if
+   `price × 10,000 ≤ reference × (10,000 − T)`. For a $100 reference and
+   T = 700, $93.01 continues and $93.00 trips. Commit that fill and release
+   any incoming remainder once in the same atomic transition. Reject new
+   placements for ticks [trigger, trigger + 60), allow cancellations, and
+   reopen without an auction. Only a new session rearms the breaker.
+5. A partially filled maker retains priority. Repeat until exhausted, blocked
    by price or out of liquidity. Rest a remaining GTC limit if capacity permits.
    Reject the entire command if it would exceed capacity. Release any IOC
    remainder immediately. Explicit cancellation, self-match prevention and IOC
@@ -107,10 +123,11 @@ writes until reset. Reads and exact retries remain available.
 
 | Outcome | Codes |
 | --- | --- |
-| Accepted order with a cancelled remainder | `closeReason` is `CANCEL`, `IOC` or `SELF_MATCH` |
+| Accepted order with a cancelled remainder | `closeReason` is `CANCEL`, `IOC`, `SELF_MATCH` or `HALT` |
 | Invalid request (422) | `INVALID_COMMAND` |
 | Identity or lifecycle rejection (409) | `COMMAND_CONFLICT`, `UNKNOWN_OWNER`, `ORDER_USED`, `UNKNOWN_ORDER`, `CLOSED_ORDER`, `WRONG_OWNER` |
 | Funding or capacity rejection (409) | `INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`, `BOOK_FULL`, `SEQUENCE_LIMIT`, `ID_LIMIT` |
+| Autonomous market rejects a placement during its halt (409) | `HALTED` |
 | Active session prevents mode change (409) | `SESSION_ACTIVE` |
 | Kernel error (503) | `KERNEL_UNAVAILABLE` or `KERNEL_FROZEN` |
 | Internal abort (500) | `INVARIANT_FAILED` or `INTERRUPTED` |

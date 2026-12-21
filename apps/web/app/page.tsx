@@ -89,6 +89,9 @@ function Header({
           AFTERBELL
         </div>
         <span className="sim">Simulation</span>
+        <a className="switch-scenario" href="/shock">
+          The 09:41 Shock →
+        </a>
         <div className="spacer" />
         <span className={"connection " + (offline ? "down" : "")}>
           <i />
