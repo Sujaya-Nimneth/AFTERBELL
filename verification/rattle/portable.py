@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from preflight import HERE, ROOT, query
+from .preflight import HERE, ROOT, query
 
 sys.path.insert(0, str(ROOT / "services/exchange"))
 from compare_traces import exercise

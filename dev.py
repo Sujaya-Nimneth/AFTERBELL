@@ -20,6 +20,8 @@ try:
                 "-m",
                 "uvicorn",
                 "api:app",
+                "--app-dir",
+                "../..",
                 "--host",
                 "127.0.0.1",
                 "--port",

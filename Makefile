@@ -31,7 +31,7 @@ rattle-preflight:
 
 .PHONY: portable-kernel
 portable-kernel:
-	$(EXCHANGE)/.venv/bin/python verification/rattle/portable.py
+	$(EXCHANGE)/.venv/bin/python -m verification.rattle.portable
 
 .PHONY: antt rattle-verify
 antt:

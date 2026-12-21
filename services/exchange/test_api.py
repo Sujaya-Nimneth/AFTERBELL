@@ -144,3 +144,51 @@ def test_unknown_account_cannot_acquire_an_order_id():
     assert result.json()["code"] == "UNKNOWN_OWNER"
     assert read() == before
     assert post(dict(ask, id="fresh")).json()["orders"]["s1"]["arrival"] == 1
+
+
+def test_modes_are_explicit_and_never_accept_a_binary_path(monkeypatch):
+    monkeypatch.setattr(api.evidence, "unavailable", lambda: "Unsupported host")
+    info = client.get("/api/kernel").json()
+    assert info["mode"] == "reference" and info["unavailable"] == "Unsupported host"
+    for mode in ("compare", "rattle"):
+        response = client.post("/api/kernel", json={"mode": mode})
+        assert response.status_code == 503
+        assert "Unsupported host" in response.json()["detail"]
+        assert client.get("/api/kernel").json()["mode"] == "reference"
+    response = client.post("/api/kernel", json={"mode": "rattle", "binary": "/tmp/foo"})
+    assert response.status_code == 422
+    assert post(ask).status_code == 200
+    assert client.post("/api/kernel", json={"mode": "reference"}).status_code == 409
+
+
+def test_compare_freeze_survives_reads_and_aborts_later_commands(monkeypatch):
+    class Wrong(Reference):
+        def settle(self, qty, price, limit, requested):
+            buyer, seller = super().settle(qty, price, limit, requested)
+            return replace(buyer, freeShares=requested), seller
+
+    monkeypatch.setattr(api, "mode", "compare")
+    monkeypatch.setattr(api, "kernel", api.Compare(Wrong()))
+    monkeypatch.setattr(api, "frozen", None)
+    monkeypatch.setattr(api.evidence, "unavailable", lambda: "Unavailable")
+    first = post(ask).json()
+    before = post(buy).json()
+    failed = post(bid)
+    assert failed.status_code == 503
+    trace = failed.json()["trace"]
+    assert (trace["field"], trace["expected"], trace["actual"]) == (
+        "buyer.freeShares",
+        3,
+        7,
+    )
+    assert client.get("/api/kernel").json()["frozen"] == trace
+    assert post(ask).json() == first
+    assert post(cancel).json()["code"] == "KERNEL_FROZEN"
+    assert read() == before
+    client.post("/api/reset")
+    assert post(ask).status_code == 503
+    assert client.get("/api/kernel").json()["mode"] == "compare"
+    assert (
+        client.post("/api/kernel", json={"mode": "reference"}).json()["frozen"] is None
+    )
+    assert post(ask).status_code == 200
