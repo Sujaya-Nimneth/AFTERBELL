@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "rattle",
-  "at": "2026-12-21T13:27:53.175509+00:00",
+  "at": "2026-12-21T14:13:21.163666+00:00",
   "platform": "Linux x86_64 6.6.159+",
   "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
-  "sourceDigest": "bf858e87413c9c5bfa385b2665a77c456e4dac2f40459f7f61d669921765ef4d",
+  "sourceDigest": "163c682e9f9a18eadc276876f708f122d45fd08b97501decbc75c367a7e1d985",
   "assumptions": {
     "P1": "Two positive open quantities. The next decision uses the updated remainders.",
     "P2": "Distinct parties, valid price at or below buyer limit, funded holds and bounded system totals.",
@@ -17,9 +17,9 @@
         "bazel",
         "--batch",
         "--ignore_all_rc_files",
-        "--output_user_root=/content/hbr1/verification/rattle/.evidence/tmpmcx8337y/cache",
+        "--output_user_root=/content/p4/verification/rattle/.evidence/tmps3sfuocd/cache",
         "build",
-        "--override_module=rattle=/content/afterbell-tools/rattle/rattle",
+        "--override_module=rattle=/content/p4/upstream/rattle",
         "--define=checked=off",
         "--incompatible_strict_action_env",
         "--sandbox_default_allow_network=false",
@@ -29,9 +29,9 @@
         "//bridge:afterbell"
       ],
       "exit": 0,
-      "seconds": 629.084,
-      "childPeakKiBSoFar": 8916952,
-      "diagnostic": "Extracting Bazel installation...\nOpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.\nINFO: Analyzed target //bridge:afterbell (175 packages loaded, 8307 targets configured).\nINFO: Found 1 target...\nTarget //bridge:afterbell up-to-date:\n  bazel-bin/bridge/afterbell\nINFO: Elapsed time: 627.207s, Critical Path: 587.18s\nINFO: 65 processes: 5 internal, 60 processwrapper-sandbox.\nINFO: Build completed successfully, 65 total actions",
+      "seconds": 640.269,
+      "childPeakKiBSoFar": 8983696,
+      "diagnostic": "Extracting Bazel installation...\nOpenJDK 64-Bit Server VM warning: Options -Xverify:none and -noverify were deprecated in JDK 13 and will likely be removed in a future release.\nINFO: Analyzed target //bridge:afterbell (175 packages loaded, 8307 targets configured).\nINFO: Found 1 target...\nTarget //bridge:afterbell up-to-date:\n  bazel-bin/bridge/afterbell\nINFO: Elapsed time: 638.256s, Critical Path: 599.31s\nINFO: 65 processes: 5 internal, 60 processwrapper-sandbox.\nINFO: Build completed successfully, 65 total actions",
       "outcome": "Passed"
     },
     "mutation": {
@@ -39,9 +39,9 @@
         "bazel",
         "--batch",
         "--ignore_all_rc_files",
-        "--output_user_root=/content/hbr1/verification/rattle/.evidence/tmpmcx8337y/cache",
+        "--output_user_root=/content/p4/verification/rattle/.evidence/tmps3sfuocd/cache",
         "build",
-        "--override_module=rattle=/content/afterbell-tools/rattle/rattle",
+        "--override_module=rattle=/content/p4/upstream/rattle",
         "--define=checked=off",
         "--incompatible_strict_action_env",
         "--sandbox_default_allow_network=false",
@@ -51,9 +51,9 @@
         "//bridge:afterbell"
       ],
       "exit": 1,
-      "seconds": 87.353,
-      "childPeakKiBSoFar": 8916952,
-      "diagnostic": "its tactic doesn't prove\n  --> kernel/src/lib.rt:20:1\n   |\n20 | pub fn settle(filled: u32, requested: u32, price: u32, limit: u32) -> (u64, u64, u32, u64, u32)\n   | ^\n      this-call : ThisCall\n      args : { filled : ℕ; requested : ℕ; price : ℕ; limit : ℕ; }\n      ranges : { filled : args.filled < (2 ^ 32); requested : args.requested < (2 ^ 32); price : args.price < (2 ^ 32); limit : args.limit < (2 ^ 32); }\n      saturating_sub : { result : ℕ; ensures : { value : ⟦result ≡ self - other⟧ where self = args.limit, other = args.price, result = saturating_sub.result; }; range : saturating_sub.result < (2 ^ 32); }\n      amount-refund : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = saturating_sub.result, result = amount-refund.result; }; range : amount-refund.result < (2 ^ 64); }\n      amount : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = args.limit, result = amount.result; }; range : amount.result < (2 ^ 64); }\n      amount-2 : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = args.price, result = amount-2.result; }; range : amount-2.result < (2 ^ 64); }\n    goal returns-clause-buyer_credit, line 26 : ⟦specs.receives filled result⟧ where filled = args.filled, result = { 0 = amount-refund.result; 1 = amount.result; 2 = args.requested; 3 = amount-2.result; 4 = args.filled; }\n      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.\n      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.hbr.contracts.settle-ensures-buyer_credit {𝓁} record {} known.this-call known.args.filled known.args.requested known.args.price known.args.limit (known.amount-refund.result, known.amount.result, known.args.requested, known.amount-2.result, known.args.filled)`\n      -- at `known.args.requested` = `1`, `known.args.filled` = `0`, `known.args.price` = `0`, `known.args.limit` = `0`, `known.saturating_sub.result` = `0`, `known.amount-refund.result` = `0`, `known.amount.result` = `0`, `known.amount-2.result` = `0`, `Prim.Native.Nat.◌-◌ known.args.limit known.args.price` = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.saturating_sub.result`\n      -- = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.args.limit` = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.args.price` = `0`\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from RattleGenerated.Prelude use ThisTarget\n      mod proofs ⦃this_target : ThisTarget⦄ where\n      from Rattle.hbr.crate.needs use settle-returns-clause-buyer_credit-goal\n      pub settle-returns-clause-buyer_credit {𝓁} : settle-returns-clause-buyer_credit-goal {𝓁}\n      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.\n      settle-returns-clause-buyer_credit known = grind_qf\n\nfound 1 error\nTarget //bridge:afterbell failed to build\nUse --verbose_failures to see the command lines of failed build steps.\nINFO: Elapsed time: 84.776s, Critical Path: 70.85s\nINFO: 45 processes: 10 internal, 35 processwrapper-sandbox.\nERROR",
+      "seconds": 102.4,
+      "childPeakKiBSoFar": 8983696,
+      "diagnostic": "its tactic doesn't prove\n  --> kernel/src/lib.rt:20:1\n   |\n20 | pub fn settle(filled: u32, requested: u32, price: u32, limit: u32) -> (u64, u64, u32, u64, u32)\n   | ^\n      this-call : ThisCall\n      args : { filled : ℕ; requested : ℕ; price : ℕ; limit : ℕ; }\n      ranges : { filled : args.filled < (2 ^ 32); requested : args.requested < (2 ^ 32); price : args.price < (2 ^ 32); limit : args.limit < (2 ^ 32); }\n      saturating_sub : { result : ℕ; ensures : { value : ⟦result ≡ self - other⟧ where self = args.limit, other = args.price, result = saturating_sub.result; }; range : saturating_sub.result < (2 ^ 32); }\n      amount-refund : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = saturating_sub.result, result = amount-refund.result; }; range : amount-refund.result < (2 ^ 64); }\n      amount : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = args.limit, result = amount.result; }; range : amount.result < (2 ^ 64); }\n      amount-2 : { result : ℕ; ensures : { value : ⟦result ≡ qty * price⟧ where qty = args.filled, price = args.price, result = amount-2.result; }; range : amount-2.result < (2 ^ 64); }\n    goal returns-clause-buyer_credit, line 26 : ⟦specs.receives filled result⟧ where filled = args.filled, result = { 0 = amount-refund.result; 1 = amount.result; 2 = args.requested; 3 = amount-2.result; 4 = args.filled; }\n      -- change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.\n      -- The hypotheses hold, and the goal fails, where it asks for `Rattle.hbr.contracts.settle-ensures-buyer_credit {𝓁} record {} known.this-call known.args.filled known.args.requested known.args.price known.args.limit (known.amount-refund.result, known.amount.result, known.args.requested, known.amount-2.result, known.args.filled)`\n      -- at `known.args.requested` = `1`, `known.args.filled` = `0`, `known.args.price` = `0`, `known.args.limit` = `0`, `known.saturating_sub.result` = `0`, `known.amount-refund.result` = `0`, `known.amount.result` = `0`, `known.amount-2.result` = `0`, `Prim.Native.Nat.◌-◌ known.args.limit known.args.price` = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.saturating_sub.result`\n      -- = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.args.limit` = `0`, `Prim.Native.Nat.◌*◌ known.args.filled known.args.price` = `0`\n    if a goal is false, fix the code, its contract or an invariant\n    otherwise answer each goal in proofs/, like this:\n      from RattleGenerated.Prelude use ThisTarget\n      mod proofs ⦃this_target : ThisTarget⦄ where\n      from Rattle.hbr.crate.needs use settle-returns-clause-buyer_credit-goal\n      pub settle-returns-clause-buyer_credit {𝓁} : settle-returns-clause-buyer_credit-goal {𝓁}\n      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.\n      settle-returns-clause-buyer_credit known = grind_qf\n\nfound 1 error\nTarget //bridge:afterbell failed to build\nUse --verbose_failures to see the command lines of failed build steps.\nINFO: Elapsed time: 99.698s, Critical Path: 90.36s\nINFO: 45 processes: 10 internal, 35 processwrapper-sandbox.\nERROR",
       "outcome": "Passed",
       "obligation": "settle-returns-clause-buyer_credit"
     },
@@ -63,6 +63,12 @@
       "exit": 0,
       "result": {
         "commands": 12800,
+        "market": {
+          "commands": 491,
+          "fills": 208,
+          "events": 844,
+          "volume": 852
+        },
         "seeds": [
           7,
           29,
@@ -76,10 +82,10 @@
           65537
         ],
         "decisions": {
-          "fill": 2570,
-          "settle": 2570,
-          "first": 1726,
-          "release": 4998
+          "fill": 2778,
+          "settle": 2778,
+          "first": 1763,
+          "release": 5137
         },
         "boundaryGroups": 256,
         "invalidFrames": 12,
@@ -126,7 +132,7 @@
         }
       },
       "diagnostic": "Golden traces, generated histories, boundaries and invalid frames agreed.",
-      "seconds": 5.875
+      "seconds": 7.3
     }
   },
   "preflight": {
@@ -135,8 +141,8 @@
     "os": "Linux",
     "arch": "x86_64",
     "avx2": true,
-    "memoryBytes": 54750392320,
-    "diskFreeBytes": 222811099136,
+    "memoryBytes": 54750384128,
+    "diskFreeBytes": 239974236160,
     "tools": {
       "python": "3.13.18",
       "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
@@ -147,7 +153,7 @@
       "bazel": "bazel 9.3.1"
     },
     "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
-    "toolchain": "/content/afterbell-tools/rattle",
+    "toolchain": "/content/p4/upstream",
     "compilerSha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0"
   },
   "checkerSha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",

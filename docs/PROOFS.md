@@ -146,23 +146,34 @@ commit and refusal of an already closed order are Python responsibilities.
   with all three targets **Passed** and a matching executable hash enables
   Compare or Rattle. Archived reports are read-only evidence.
 
-## Measured run on 2026-12-21
+## Phase 4 regression on 2026-12-21
 
-The compiler bootstrapped in 19,024 seconds on an eight-CPU, 50.99 GiB
-Colab VM. The first verification attempt stopped on a conflicting proof
-name. After renaming the model function, the diagnostic program build passed
-in 537.199 seconds. The separate clean gate then produced the linked Linux
-report. Both positive builds produced the same executable SHA-256.
+The original Phase 3 bootstrap took 19,024 seconds. Phase 4 reused that
+compiler after checking its SHA-256 against the prior report and checking
+out the same clean upstream revision. A fresh eight-CPU, 50.99 GiB Colab
+runtime rebuilt the program and dependencies with Bazel 9.3.1. The kernel,
+adapter and assumptions are unchanged. The source digest now also covers
+the agents, simulation, analytics and live session modules. The new binary
+has the same SHA-256 as in Phase 3.
 
 | Clean check | Wall time | Observed result |
 | --- | ---: | --- |
-| Program and dependencies | 629.084 s | Exit 0, 65 Bazel actions |
-| Deliberate mutation | 87.353 s | Exit 1, only the buyer credit goal failed |
-| Differential replay | 5.875 s | 12,800 commands, ten seeds, 256 boundary groups, 12 invalid frames |
+| Program and dependencies | 640.269 s | Exit 0, 65 Bazel actions |
+| Deliberate mutation | 102.400 s | Exit 1, only the buyer credit goal failed |
+| Differential replay | 7.300 s | 12,800 commands, ten seeds, 256 boundary groups, 12 invalid frames and the default shock |
 
-The runner recorded a largest child peak RSS of 8,916,952 KiB (8.50 GiB)
-across the two builds. This is a process high-water mark. Concurrent memory
-use across all workers was not measured. The separate API smoke test passed
-in reference, compare and Rattle modes, with four original commands and four
-retries per mode. Both subprocess modes used six frames including the
-startup probe, with no additional frames for retries.
+The largest child peak RSS was 8,983,696 KiB (8.57 GiB). Concurrent memory
+use across workers was not measured. Python and the Linux executable agreed
+on the 491-command market, including 844 events, 208 fills and 852 shares
+traded. A separate portable Rust run returned identical differential results.
+
+After the report gate, the Linux HTTP smoke test checked reference, compare
+and Rattle modes. Ten shares processed four commands and four retries per
+mode. The subprocess modes each used six frames including the probe and
+none for retries. A separate market in each mode stepped all 780 seconds.
+Each subprocess handled 593 market frames. The full terminal snapshots and
+event histories matched after removing session IDs and mode labels.
+
+The tests cover integration with the halt, bot strategies, accounting and
+event delivery. These are outside the P1–P4 proofs. A report with a current
+source digest records what was tested and does not extend the proof scope.
