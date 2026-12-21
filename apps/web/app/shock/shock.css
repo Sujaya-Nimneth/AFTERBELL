@@ -253,3 +253,9 @@
     gap: 8px;
   }
 }
+.plot > p {
+  grid-column: 1 / -1;
+  margin: auto;
+  padding: 10px;
+  background: var(--panel);
+}

@@ -24,9 +24,21 @@ try {
     page.getByText(text, { exact: true }).first().waitFor({ timeout });
   const root = "http://127.0.0.1:3000";
   await page.request.post(root + "/api/market", { data: {} });
+  // Corrupt a single transport sequence, then forward the real stream untouched.
+  let connections = 0;
+  await page.routeWebSocket(/\/api\/market\/.*\/stream/, (socket) => {
+    const server = socket.connectToServer();
+    const first = ++connections === 1;
+    server.onMessage((message) => {
+      if (!first) return socket.send(message);
+      const frame = JSON.parse(message);
+      socket.send(JSON.stringify({ ...frame, sequence: frame.sequence + 1 }));
+    });
+  });
   await page.goto(root);
   await page.getByRole("link", { name: /09:41 Shock/ }).click();
   await see("Connected");
+  assert.ok(connections >= 2);
   await page.getByLabel("Limit $").fill("1.00");
   await button("Place limit").click();
   await button("Cancel buy 1 @ $1.00").click();
