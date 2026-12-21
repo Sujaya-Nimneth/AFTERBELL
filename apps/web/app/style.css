@@ -541,8 +541,28 @@ small {
   color: var(--muted);
   font-size: 13px;
 }
-.ticket h2 small {
-  color: #b6c1d2;
+.orderType {
+  font-size: 12px;
+  background: #1b273e;
+  color: #a9c5ff;
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+.execution {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+.expiry {
+  color: #ffcb83;
+}
+.eventInner code,
+.posting code {
+  display: inline-block;
+  max-width: 7ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
 form {
   flex: 1;
@@ -770,8 +790,8 @@ tfoot span {
     padding: 16px;
   }
   form {
-    gap: 9px;
-    margin-top: 12px;
+    gap: 7px;
+    margin-top: 10px;
   }
   .market h2 {
     padding: 13px 16px;

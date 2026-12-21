@@ -35,6 +35,7 @@ import {
   names,
   owners,
   parsePrice,
+  parseQuantity,
   Rejection,
   request,
   time,
@@ -143,9 +144,9 @@ function Sequence({
             next = i === count;
           const order = s.orders[c.order];
           const active =
-            c.kind === "limit" &&
+            c.kind !== "cancel" &&
             [selected?.maker, selected?.taker].includes(c.order);
-          const open = done && c.kind === "limit" && order?.remaining > 0;
+          const open = done && c.kind !== "cancel" && order?.remaining > 0;
           const release =
             c.kind === "cancel" && done
               ? s.ledger.find((row) => row.command === c.id)
@@ -157,7 +158,9 @@ function Sequence({
             : c.kind === "cancel"
               ? "Released"
               : order.cancelled
-                ? "Cancelled"
+                ? order.closeReason === "SELF_MATCH"
+                  ? "Self-match"
+                  : order.cancelled + " cancelled"
                 : open
                   ? `${order.remaining} open`
                   : "Filled";
@@ -176,12 +179,25 @@ function Sequence({
                   <Avatar owner={c.owner} />
                   {names[c.owner]}
                 </span>
-                {c.kind === "limit" ? (
+                {c.kind !== "cancel" ? (
                   <span className="action">
                     <b className={c.side}>
                       {c.side === "buy" ? "Buy" : "Sell"} {c.qty}
                     </b>{" "}
-                    <span>@</span> {dollars(c.limitCents)}
+                    <span>
+                      {c.kind === "market"
+                        ? c.side === "buy"
+                          ? "≤"
+                          : "≥"
+                        : "@"}
+                    </span>{" "}
+                    {dollars(c.limitCents)}
+                    {(c.kind === "market" || c.tif === "IOC") && (
+                      <span className="execution">
+                        {c.kind === "market" ? "Market" : "Limit"} · IOC ·{" "}
+                        {order.filled} filled
+                      </span>
+                    )}
                   </span>
                 ) : next ? (
                   <button
@@ -210,7 +226,7 @@ function Sequence({
                         kind: "cancel",
                         owner: c.owner,
                         order: c.order,
-                        id: "m" + (count + 1),
+                        id: crypto.randomUUID(),
                       })
                     }
                   >
@@ -316,7 +332,8 @@ function Market({
           Time &amp; sales
           <span className="spacer" />
           <small>
-            {s.fills.length} {s.fills.length === 1 ? "fill" : "fills"}
+            {s.fills.length} {s.fills.length === 1 ? "fill" : "fills"} ·{" "}
+            {s.volume} {s.volume === 1 ? "share" : "shares"}
           </small>
         </h2>
         <div className="sale labels">
@@ -356,26 +373,36 @@ function Market({
 function Ticket({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
   const [owner, setOwner] = useState<Owner>("A");
   const [side, setSide] = useState<Side>("buy");
+  type Mode = "GTC" | "IOC" | "market";
+  const [mode, setMode] = useState<Mode>("GTC");
+  const market = mode === "market";
+  const priceLabel = market
+    ? side === "buy"
+      ? "Price cap"
+      : "Price floor"
+    : "Limit price";
   const [qty, setQty] = useState("7");
   const [price, setPrice] = useState("101.00");
   const [invalid, setInvalid] = useState("");
   const a = s.accounts[owner];
   const cents = parsePrice(price);
-  const validQty = /^\d+$/.test(qty) && +qty > 0 && +qty <= 1000000;
-  const validPrice = cents > 0 && cents <= 100000000;
+  const quantity = parseQuantity(qty);
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validQty) return setInvalid("Enter 1 to 1,000,000 whole shares.");
-    if (!validPrice)
+    if (!quantity) return setInvalid("Enter 1 to 1,000,000 whole shares.");
+    if (!cents)
       return setInvalid("Enter $0.01 to $1,000,000 with up to two decimals.");
-    const id = "m" + (s.commands.length + 1);
+    let next = s.sequence + 1;
+    while (Object.hasOwn(s.orders, "m" + next)) next++;
     send({
-      kind: "limit",
-      id,
-      order: id,
+      ...(market
+        ? { kind: "market" as const }
+        : { kind: "limit" as const, tif: mode }),
+      id: crypto.randomUUID(),
+      order: "m" + next,
       side,
       owner,
-      qty: +qty,
+      qty: quantity,
       limitCents: cents,
     });
   }
@@ -385,7 +412,19 @@ function Ticket({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
         <SlidersHorizontal />
         Order ticket
         <span className="spacer" />
-        <small>Limit</small>
+        <select
+          className="orderType"
+          aria-label="Order type"
+          value={mode}
+          onChange={(e) => {
+            setMode(e.target.value as Mode);
+            setInvalid("");
+          }}
+        >
+          <option value="GTC">Limit · GTC</option>
+          <option value="IOC">Limit · IOC</option>
+          <option value="market">Market · IOC</option>
+        </select>
       </h2>
       <form onSubmit={submit} onChange={() => setInvalid("")}>
         <div className="switch">
@@ -450,11 +489,11 @@ function Ticket({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
           </div>
         </label>
         <label>
-          Limit price
+          {priceLabel}
           <div className="input price">
             $
             <input
-              aria-label="Limit price"
+              aria-label={priceLabel}
               inputMode="decimal"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
@@ -463,12 +502,19 @@ function Ticket({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
           </div>
         </label>
         <div className="line value">
-          Order value
+          {market
+            ? side === "buy"
+              ? "Value at cap"
+              : "Value at floor"
+            : "Order value"}
           <span className="spacer" />
-          <strong>
-            {validPrice && validQty ? dollars(+qty * cents) : "—"}
-          </strong>
+          <strong>{cents && quantity ? dollars(quantity * cents) : "—"}</strong>
         </div>
+        {mode !== "GTC" && (
+          <small className="expiry">
+            Fill immediately and cancel any remainder.
+          </small>
+        )}
         {invalid && <div role="alert">{invalid}</div>}
         <button className={"submit " + side} disabled={busy}>
           {side === "buy" ? "Buy" : "Sell"} {s.symbol}
@@ -505,8 +551,8 @@ function Entry({ row, active }: { row: Posting; active: boolean }) {
   return (
     <tr className={active ? "posting highlight" : "posting"}>
       <td>
-        <code>{row.trade ?? row.command}</code> {names[row.owner]} ·{" "}
-        {row.reason}
+        <code title={row.command}>{row.trade ?? row.order}</code>{" "}
+        {names[row.owner]} · {row.reason}
       </td>
       <Amounts row={row} delta />
     </tr>
@@ -689,6 +735,7 @@ export default function Home() {
   const count = s?.commands.length ?? 0;
   const last = s?.fills.at(-1);
   const latest = s?.ledger.at(-1);
+  const released = latest && s?.orders[latest.order];
   const send: Send = (c) => execute([c]);
   return (
     <>
@@ -770,7 +817,12 @@ export default function Home() {
             <div className="note" role="status">
               <Info />
               {latest?.reason === "Release"
-                ? `Released ${latest.freeCash ? dollars(latest.freeCash) : latest.freeShares + " shares"} to ${names[latest.owner]}.`
+                ? (released?.closeReason === "SELF_MATCH"
+                    ? "Self-match prevented. "
+                    : released?.closeReason === "IOC"
+                      ? "IOC remainder cancelled. "
+                      : "") +
+                  `Released ${latest.freeCash ? dollars(latest.freeCash) : latest.freeShares + " shares"} to ${names[latest.owner]}.`
                 : manual
                   ? "Manual session. Reset to start the ten-share example."
                   : last
