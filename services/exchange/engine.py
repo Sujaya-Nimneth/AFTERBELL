@@ -302,7 +302,18 @@ def best_pair(state: State, opposite, cmd: Limit | Market, kernel: Kernel):
     return left if choose_left else right
 
 
-def place(state: State, cmd: Limit | Market, kernel: Kernel):
+@dataclass(frozen=True)
+class Breaker:
+    reference: int
+    drop_bps: int
+
+    def trips(self, price: int) -> bool:
+        return price * 10_000 <= self.reference * (10_000 - self.drop_bps)
+
+
+def place(
+    state: State, cmd: Limit | Market, kernel: Kernel, breaker: Breaker | None = None
+):
     if cmd.order in state.orders:
         raise Rejected("ORDER_USED", "Order ID already used.")
     hold = reservation(cmd, cmd.qty)
@@ -334,6 +345,10 @@ def place(state: State, cmd: Limit | Market, kernel: Kernel):
         if not state.orders[maker.limit.order].remaining:
             heapq.heappop(opposite)
         incoming = state.orders[cmd.order]
+        if breaker and breaker.trips(price):
+            if incoming.remaining:
+                release(state, incoming, "HALT", kernel)
+            return
     if not incoming.remaining:
         return
     if cmd.tif == "IOC":
@@ -394,7 +409,9 @@ def reconcile(state: State):
         check(f"{owner}.heldShares", shares[owner], a.heldShares)
 
 
-def transition(before: State, cmd: Action, kernel: Kernel) -> State:
+def transition(
+    before: State, cmd: Action, kernel: Kernel, *, breaker: Breaker | None = None
+) -> State:
     for prior in before.commands:
         if prior.id == cmd.id:
             if prior == cmd:
@@ -410,6 +427,6 @@ def transition(before: State, cmd: Action, kernel: Kernel) -> State:
     if isinstance(cmd, Cancel):
         cancel(state, cmd, kernel)
     else:
-        place(state, cmd, kernel)
+        place(state, cmd, kernel, breaker)
     reconcile(state)
     return state
