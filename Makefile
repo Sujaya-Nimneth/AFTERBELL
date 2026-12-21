@@ -39,3 +39,7 @@ antt:
 
 rattle-verify:
 	$(EXCHANGE)/.venv/bin/python -m verification.rattle.verify
+
+.PHONY: rattle-smoke
+rattle-smoke:
+	PYTHONPATH=. $(EXCHANGE)/.venv/bin/python $(EXCHANGE)/verified_session.py
