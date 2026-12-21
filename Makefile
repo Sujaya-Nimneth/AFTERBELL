@@ -24,3 +24,7 @@ build:
 
 smoke:
 	node tests/smoke.mjs
+
+.PHONY: rattle-preflight
+rattle-preflight:
+	$(PYTHON) verification/rattle/preflight.py

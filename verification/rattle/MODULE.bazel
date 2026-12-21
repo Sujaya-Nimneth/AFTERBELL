@@ -1,0 +1,9 @@
+"""External module following anthropics/rattle's tests/outside."""
+
+module(name = "afterbell")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../.tools/upstream/rattle/rattle",
+)

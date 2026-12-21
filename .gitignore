@@ -12,3 +12,8 @@ next-env.d.ts
 .ruff_cache/
 
 AFTERBELL_BUILD_PROMPT.md
+
+# Local verification outputs and private compiler caches
+verification/rattle/bazel-*
+verification/rattle/MODULE.bazel.lock
+verification/rattle/.evidence/
