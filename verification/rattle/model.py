@@ -4,13 +4,15 @@ This separate target does not generate or verify Rattle MIR.
 """
 
 import json
+import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from preflight import ANTT, HERE, UPSTREAM, source_errors
+from .evidence import digest, reject_shortcuts, report, save
+from .preflight import ANTT, HERE, UPSTREAM, sha256, source_errors
+from .runner import mutate, run
 
 
 def project(folder, name, file, **dependencies):
@@ -38,12 +40,39 @@ def prepare(work):
     )
 
 
-if __name__ == "__main__":
+def main():
+    os.umask(0o077)
+    data = report("model")
     errors = source_errors()
     if errors or not ANTT.is_file():
-        sys.exit("\n".join(errors) or "Build the optional AnTT checker first.")
+        data["blocker"] = errors or ["Build the optional AnTT checker first."]
+        save(data)
+        print(data["blocker"])
+        return 2
+    data["checkerSha256"] = sha256(ANTT)
+    save(data)
+    command = [ANTT, "check", "--no-cache", "src"]
     with TemporaryDirectory() as folder:
-        source = prepare(Path(folder))
-        sys.exit(
-            subprocess.call([ANTT, "check", "--no-cache", "src"], cwd=source.parents[1])
-        )
+        work = Path(folder)
+        source = prepare(work)
+        reject_shortcuts(work.rglob("*.antt"))
+        good, log = run(command, source.parents[1], "laws", 240)
+        data["targets"]["laws"] = good
+        if good["exit"] == 0 and log.strip():
+            good["outcome"] = "Passed"
+        save(data)
+        if good["outcome"] != "Passed":
+            return 1
+        mutate(source, "f * l, f, f * p, f)", "f * l, requested, f * p, f)")
+        bad, log = run(command, source.parents[1], "laws-negative", 240)
+        data["targets"]["mutation"] = bad
+        if bad["exit"] == 1 and "buyer_credit" in log and "TypeMismatch" in log:
+            bad["outcome"] = "Passed"
+        if digest("model") != data["sourceDigest"]:
+            raise RuntimeError("Sources changed during verification")
+        save(data)
+        return 0 if bad["outcome"] == "Passed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
