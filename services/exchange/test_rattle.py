@@ -110,3 +110,34 @@ def test_c3_mismatch_freezes_first_field_before_any_posting():
     assert state == before
     assert state.totals() == (200000, 10)
     assert state.totals()[1] + trace["actual"] - trace["expected"] == 14
+
+
+@pytest.mark.parametrize(
+    ("operation", "args", "reply", "field"),
+    [
+        (
+            "settle",
+            (3, 10_000, 10_100, 7),
+            (300, 30_300, 7, 30_000, 3),
+            "buyer.freeShares",
+        ),
+        ("settle", (1, 1, 1, 1), (0, 1, 1, 2**64 - 1, 1), "seller.freeCash"),
+        ("first", (True, 1, 1, 2, 2), (2, 0, 0, 0, 0), "priority.first"),
+        ("first", (False, 1, 2, 1, 1), (1, 0, 0, 0, 0), "priority.first"),
+        ("release", (True, 4, 10_100), (40_400, 0, 4, 0, 0), "release.remaining"),
+        ("release", (False, 0, 1), (0, 1, 0, 0, 0), "release.freeShares"),
+    ],
+)
+def test_unsound_responses_freeze_before_another_decision(
+    child, operation, args, reply, field
+):
+    process = child(f"os.write(1, frame[:12] + struct.pack('<5Q', *{reply}))")
+    compare = Compare(Rattle(process))
+    with pytest.raises(Failure) as err:
+        getattr(compare, operation)(*args)
+    assert err.value.trace["field"] == field
+    assert err.value.trace["inputs"] == args
+    with pytest.raises(Failure) as frozen:
+        compare.fill(1, 1)
+    assert frozen.value is err.value
+    assert process.serial == 1
