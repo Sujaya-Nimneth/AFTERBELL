@@ -103,19 +103,19 @@ def inspect():
         errors.append(f"Need Bazelisk as bazel with Bazel {BAZEL} on Linux.")
     if not tools["gcc"] or not tools["git"] or sys.version_info < (3, 12):
         errors.append("Need GCC, Git and Python 3.12+.")
-    return dict(
-        available=not errors,
-        errors=errors,
-        os=platform.system(),
-        arch=platform.machine(),
-        avx2=avx2,
-        memoryBytes=ram,
-        diskFreeBytes=free,
-        tools=tools,
-        revision=PIN,
-        toolchain=str(UPSTREAM),
-        compilerSha256=sha256(COMPILER) if compiler else None,
-    )
+    return {
+        "available": not errors,
+        "errors": errors,
+        "os": platform.system(),
+        "arch": platform.machine(),
+        "avx2": avx2,
+        "memoryBytes": ram,
+        "diskFreeBytes": free,
+        "tools": tools,
+        "revision": PIN,
+        "toolchain": str(UPSTREAM),
+        "compilerSha256": sha256(COMPILER) if compiler else None,
+    }
 
 
 if __name__ == "__main__":

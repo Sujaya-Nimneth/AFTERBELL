@@ -28,3 +28,7 @@ smoke:
 .PHONY: rattle-preflight
 rattle-preflight:
 	$(PYTHON) verification/rattle/preflight.py
+
+.PHONY: portable-kernel
+portable-kernel:
+	$(EXCHANGE)/.venv/bin/python verification/rattle/portable.py
