@@ -52,11 +52,14 @@ try {
   await button("New session").click();
   await see("09:30:00");
   await see("Connected");
-  await page.getByLabel("Speed").selectOption("20");
-  await page.waitForFunction(
-    () => document.querySelector('[aria-label="Speed"]').value === "20",
-  );
-  await button("Play").click();
+  async function playAt20() {
+    await page.getByLabel("Speed").selectOption("20");
+    await page.waitForFunction(
+      () => document.querySelector('[aria-label="Speed"]').value === "20",
+    );
+    await button("Play").click();
+  }
+  await playAt20();
   await see("Halted until 09:42:00", 45000);
   await button("Pause").click();
   await see("Play");
@@ -93,9 +96,20 @@ try {
   await button("New session").click();
   await see("09:30:00");
   await see("Connected");
+  await playAt20();
+  await see("Closed", 45000);
+  const normal = await (await page.request.get(root + "/api/market")).json();
+  assert.equal(normal.config.preset, "Normal session");
+  assert.ok(!normal.events.some((e) => e.kind === "halt" || e.kind === "news"));
+  assert.equal(normal.volume, 767);
+  assert.equal(normal.last, 10002);
+  const metrics = await page.locator(".metrics").innerText();
+  assert.match(metrics, /\$100\.02/);
+  assert.match(metrics, /767/);
+  assert.equal(await page.locator(".plot button").count(), normal.bars.length);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS · visitor, controls, crash, ledger, reload, reopening and control selection",
+    "PASS · visitor, controls, crash, ledger, reload, reopening and complete normal control",
   );
 } finally {
   await browser.close();

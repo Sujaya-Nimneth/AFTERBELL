@@ -129,3 +129,33 @@ There is no durable rewind, forking, fault injection or validated import.
 
 See [the successful fixture](../scenarios/flash-crash.json),
 [benchmarks](BENCHMARKS.md) and [verification scope](PROOFS.md).
+
+## Observed outcomes
+
+With seed 941, the default mix, no visitor orders and no extra announcements,
+the four presets produced the following full-session results. These are
+observations from the Python exchange. The scenario editor sets inputs only.
+
+| Preset | Commands | Fills | Volume | Low | Close | Max drawdown | Halt |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Normal session | 523 | 214 | 767 | $99.88 | $100.02 | 0.17% | None |
+| Liquidity withdrawal | 516 | 218 | 786 | $98.12 | $99.10 | 1.93% | None |
+| Institutional sell-off | 487 | 214 | 922 | $91.40 | $96.97 | 8.65% | 09:41:05 |
+| Flash crash | 491 | 208 | 852 | $91.40 | $96.97 | 8.65% | 09:41:00 |
+
+In the crash, makers 1 through 4 withdrew 22, 22, 7 and 22 bid shares.
+The first 80-share IOC sold 64. Its fourth fill, event 757, matched sell
+order `bot444` against `value-4`'s `bot11` at $92.89 for 16 shares.
+The buyer spent $1,486.24 of held cash. The seller received $1,486.24
+and delivered 16 reserved shares. The halt at event 758 released the
+remaining 16 shares through event 759. Makers cancelled remaining quotes
+at 09:41:01. Matching resumed at 09:42:00. The institution submitted
+all five pieces and sold 105 shares in total. The low came after reopening.
+The ledger retained $1,700,000 and 12,800 shares across the 33 accounts.
+
+An additional check used seeds 0 through 15 and 941 with each preset on
+the M2. All 68 runs reached tick 780 with conserved totals, reconciled
+end-of-session P&L and inventory within risk limits. No agent order was
+rejected. One liquidity withdrawal run halted. All 17 runs of each preset
+with institutional sales halted once. None of the 17 normal sessions halted.
+These results describe the configured model only.
