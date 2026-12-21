@@ -1,3 +1,37 @@
+# AFTERBELL · Phase 4 paused by user · 2026-12-21
+
+Resume Phase 4 only on testing-main. Read AFTERBELL_BUILD_PROMPT.md and
+this file fully. The user explicitly authorized push, PR to main, checked
+merge and sync, keeping testing-main. No push or PR yet. Do not merge
+with failed or blocked required validation. No Phase 5 without approval.
+
+Local commits through 2608938 implement the market. See docs/MARKET.md.
+Frozen setup, 170 pytest tests, strict TS, production build, Ruff, Prettier,
+both Chrome dev smokes including injected gap recovery, AnTT positive and
+negative, and portable Rust comparison passed. Final empty-state CSS and
+gap smoke added after build. Rerun make test, make build, make dev and in
+another shell make smoke and make market-smoke. Both services stopped.
+Seed 941, Flash crash, default mix, 20× on /shock gives t181 at $92.89
+at 09:41 and reopening at 09:42. 844 events, 208 fills, 852 shares.
+Normal session has no halt. 1× and 20× match in virtual clock tests.
+M2 benchmark in .tools/p4bench.log, reproduce with make benchmark.
+
+Outstanding Linux gate: Mac preflight and rattle-verify exit 2 as expected.
+Archived Linux digest stale after integration changes. No proof inputs in
+the kernel itself changed. User authorized signed-in Chrome Colab, no
+compute purchases. Existing AFTERBELL preflight notebook has High RAM CPU.
+New VM released on pause during environment preparation, before upload
+or checks. Reconnect only when resuming. Private ignored .tools/phase4/
+hbr-phase4.tgz contains phase4.tar.gz (Git archive) and pinned compiler.
+Check source digest against verification.rattle.evidence.digest("rattle")
+and compiler hash against Phase 3 report. Follow verification/rattle/README.md,
+using the matching compiler backup on clean upstream. Run make rattle-preflight,
+make rattle-verify, make rattle-smoke and Linux pytest. Save validated
+report, release VM. Finish docs/MODEL.md, PROOFS.md, BENCHMARKS.md and
+replace this interim handoff before final checks and Git workflow.
+
+## Previous handoff (historical)
+
 # AFTERBELL · Phase 3 · 2026-12-21
 
 Only Phase 3 was requested. Wait for explicit approval before starting
