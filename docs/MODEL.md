@@ -1,4 +1,4 @@
-# HBR exchange rules · Phase 2
+# HBR exchange rules · Phase 3
 
 AFTERBELL is a single-symbol simulation with immediate settlement in play money.
 All resting quantities are public. There are no fees, interest, margin, shorts,
@@ -89,7 +89,21 @@ unique trade IDs, once-counted volume, price separation of resting sides, and
 original = filled + cancelled + open for every order. Only then publish the
 candidate. Internal failures discard the entire candidate. Return a reason code
 and the first failing command, proposed sequence, field and expected/actual
-values where available. These are executable checks. Rattle remains unchecked.
+values where available. These are executable checks. See the [proof boundaries](PROOFS.md)
+for the narrower mathematical claims.
+
+## Kernel selection
+
+Read `GET /api/kernel` for the selected mode, evidence provenance, availability,
+session lock and any frozen diagnostic. Send `POST /api/kernel` with a single
+`mode` field set to `reference`, `compare` or `rattle` before submitting commands.
+Reset clears receipts and attempts to restart the selected mode. Python is
+the initial mode. Compare checks both implementations on identical scalar
+inputs. Rattle supplies fill quantity, five settlement magnitudes, pairwise
+priority and release amounts. The book still enforces all [exchange rules](#matching-and-settlement).
+A kernel failure discards the staged command. In Linux modes it freezes new
+writes until reset. Reads and exact retries remain available.
+
 
 | Outcome | Codes |
 | --- | --- |
@@ -97,6 +111,8 @@ values where available. These are executable checks. Rattle remains unchecked.
 | Invalid request (422) | `INVALID_COMMAND` |
 | Identity or lifecycle rejection (409) | `COMMAND_CONFLICT`, `UNKNOWN_OWNER`, `ORDER_USED`, `UNKNOWN_ORDER`, `CLOSED_ORDER`, `WRONG_OWNER` |
 | Funding or capacity rejection (409) | `INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`, `BOOK_FULL`, `SEQUENCE_LIMIT`, `ID_LIMIT` |
+| Active session prevents mode change (409) | `SESSION_ACTIVE` |
+| Kernel error (503) | `KERNEL_UNAVAILABLE` or `KERNEL_FROZEN` |
 | Internal abort (500) | `INVARIANT_FAILED` or `INTERRUPTED` |
 
 The [differential tests](../services/exchange/test_differential.py) compare the

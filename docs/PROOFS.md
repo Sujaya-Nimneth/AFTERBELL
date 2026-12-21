@@ -1,30 +1,130 @@
-# Kernel contract for the HBR simulation
+# HBR kernel verification
 
-**Python reference · Rattle unchecked**. Phase 2 runs Python only. No Rattle source, compiler, proof, comparison or mutation run is claimed. Each target below is unchecked.
+This is a research simulator. Rattle is an unaudited research preview.
+The claims below cover four decisions under explicit assumptions. They do
+not establish end-to-end correctness or suitability for financial use.
 
-Orders use whole shares and prices in integer cents. The gateway supplies positive quantities and limits, distinct counterparties, an eligible pair of opposite sides and funded reservations. The Python gateway and engine enforce the [Phase 2 arithmetic domain](MODEL.md#domain-and-arithmetic). Input validation, funding checks, book indexes and the API sit outside the two kernel methods.
+## Evidence
 
-## P1 · One fill
+| Target | Standalone AnTT mathematics | Rattle executable |
+| --- | --- | --- |
+| P1 · Fill and exhaustion | Passed | Unchecked |
+| P2 · Five deltas, conservation and bounds | Passed | Unchecked |
+| P3 · Pairwise price and time | Passed | Unchecked |
+| P4 · Release and repeat | Passed | Unchecked |
+| Reject requested-quantity credit | Passed | Unchecked |
 
-Given positive resting and incoming quantities r and i, return f = min(r, i). The new quantities r − f and i − f are nonnegative. At least one is zero. Adding f back to each remainder restores its respective input. In command c3 the seller has 3 left and B requests 7, so f = 3.
+[Model report](evidence/model.json) · [Reproduction instructions](../verification/rattle/README.md)
+· [AnTT specification](../verification/rattle/kernel/specs/Lib.antt)
+· [Laws and examples](../verification/rattle/kernel/proofs/Laws.antt)
+· [Rattle source](../verification/rattle/kernel/src/lib.rt)
 
-## P2 · One settlement
+Upstream revision `3237c1496bb7566637d2bacf51c67d8c984d4e56` supplies
+the [external Bazel example](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/outside),
+[language guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md)
+and [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
+The standalone checker accepted 20 declarations with zero holes. This covers
+mathematical functions on natural numbers and booleans. The separate program
+target `//bridge:afterbell` must check the implementation against its contracts
+at Rattle's intermediate representation (MIR), including totality and machine
+arithmetic. Trust includes the toolchain, front end, AnTT checker and native
+arithmetic, host, private caches and upstream assumptions. Resource exhaustion
+can still abort a program. No application-specific axioms are permitted.
 
-The execution price p is the resting limit, no higher than the buyer's limit L and no lower than the seller's limit. The buyer holds at least f × L cents. The seller holds at least f shares. Return these signed changes, leaving all other fields unchanged.
+## P1 · Fill
+
+For positive open quantities r and i, `fill` must return `size r i`.
+The lemma `fill_law` shows that the result f is positive, at most each input
+and equal to one of them. Both remainders are nonnegative, at least one is
+zero, and f plus each remainder reconstructs its original. With these updated
+remainders, `exhausted` proves that a second fill of the same pair has size
+zero. The witness `partial_fill` uses r = 3 and i = 7.
+
+Passing old quantities again would repeat the old answer. The single writer,
+trade IDs, command receipts and ledger reconciliation handle duplicate events.
+Those mechanisms are tested in Python.
+
+## P2 · Settlement
+
+Python supplies distinct owners, opposite eligible orders and execution at the
+resting price. The buyer's original request is Q. For 1 ≤ f ≤ Q ≤ 1,000,000 and
+1 ≤ p ≤ L ≤ 100,000,000 cents, p is the execution price and L the buyer's limit.
+The buyer must hold at least f × L cents and the seller at least f shares.
+Affected cash fields together are bounded by 10¹⁴ cents and affected share
+fields by 10⁹ shares. Unaffected fields stay fixed.
 
 | Party | Free cash | Held cash | Free shares | Held shares |
 | --- | ---: | ---: | ---: | ---: |
 | Buyer | +f × (L − p) | −f × L | +f | 0 |
 | Seller | +f × p | 0 | 0 | −f |
 
-The resulting balances must be nonnegative. Cash changes sum to zero, as do share changes. For c3, B reserves 70,700 cents before the fill, spends 30,000 cents, recovers 300 cents in price improvement and keeps 40,400 cents held. B receives exactly three shares.
+`settle` returns those five nonzero-capable magnitudes in row order.
+The Python adapter assigns debit signs. `transfers` specifies the refund,
+buyer debit, seller proceeds and stock debit. `receives` separately specifies
+the buyer credit. For **any** result meeting both clauses, `settlement`
+derives cash and share conservation, sufficient debits and upper bounds on all
+five resulting balances. The p ≤ L assumption makes saturating subtraction
+exact. `domain_product` bounds the reservation and `wide_product` proves
+that widening both u32 factors before multiplication fits u64. Checks for
+funding, distinct owners and price eligibility remain outside the kernel.
 
-## P3 · Priority and P4 · Release
+In [c3](../contracts/ten-shares.json), B asks for seven while three remain.
+The witness `c3` establishes the preconditions and the output
+`(300, 30300, 3, 30000, 3)`. Of 70,700 reserved cents, 40,400 remain held.
 
-For two eligible offers to a buyer, choose the lower price. For two eligible bids to a seller, choose the higher price. Break ties by earlier arrival. For an authorised cancellation of an open quantity q, move q × L cents for a bid or q shares for an ask from held to free and zero the remainder. A closed order releases nothing.
+### Falsification
 
-## Evidence boundary
+In a disposable copy only, credit Q instead of f with the contract unchanged.
+B would receive seven while the seller loses three, raising system inventory
+from ten to fourteen. Cash still balances. The standalone AnTT checker
+rejected `buyer_credit` because it could not establish `Path ℕ requested f`,
+and rejected the concrete `c3` witness. The Rattle gate requires a successful
+original build followed by rejection of the named `buyer_credit` clause in
+`settle`. A missing compiler, parse error, timeout or unrelated failure cannot
+satisfy that gate. No trading command selects the faulty implementation.
 
-Only P1 and P2 have methods in the current injected Python kernel. Python book code handles eligibility, priority and cancellation. The [golden API tests](../services/exchange/test_exchange.py) exercise two fills and the cash release. The [matching tests](../services/exchange/test_matching.py) cover boundary values and interrupted settlement. A [sorted-list oracle](../services/exchange/test_differential.py) compares generated histories with the Python book.
+## P3 · Two candidates
 
-Before committing, the engine checks each kernel result against the fill and settlement rules, then reconciles balances, holds, order quantities, book priority at the best price, trade IDs and volume. These runtime checks and tests leave general correctness, overflow safety, event delivery and UI correctness unproved.
+For two eligible candidates with positive prices and distinct arrivals in
+1…1,024, `first` chooses the lower ask for a buy and higher bid for a sell.
+Equal prices select the earlier arrival. `price_priority` and `fifo` cover both
+directions and permutations. `example_priority` witnesses strict price and
+time comparisons. Python supplies the best two eligible candidates, presents
+them in order-ID order and checks the answer against its heap. Correctness
+of the whole book, its indexes and the eligibility filter is outside P3.
+
+## P4 · Cancellation
+
+Assume a unique outstanding, funded reservation for q open shares at limit L
+within the [domain](MODEL.md#domain-and-arithmetic). `release` returns
+`(q × L, 0, 0)` for bids and `(0, q, 0)` for asks, in cash, shares and new
+open quantity. The lemmas `bid_balance` and `ask_balance` prove conservation
+and bounds when moving that amount from held to free. `no_second_release`
+uses the returned open quantity and obtains three zeros. The witness
+`cancel_example` releases B's 40,400 cents. Order identity, authorisation,
+commit and refusal of an already closed order are Python responsibilities.
+
+## Conventional checks and reporting
+
+- The [wire adapter](../services/exchange/rattle.py) and
+  [bridge](../verification/rattle/bridge/src/main.rs) exchange little-endian
+  frames. A request has three u32 header fields (version 1, operation 1–4,
+  positive serial) and five u32 arguments with zero padding. A reply echoes
+  the header and returns five u64 values with zero padding. The local child
+  receives no environment or shell arguments from the client. The response
+  deadline is one second. Framing, parsing and process management have no
+  functional proof.
+- [Trace tests](../services/exchange/compare_traces.py) check snapshots, fills,
+  balances, ledger, refusals, generated histories, edge values and malformed
+  frames. A sorted-list oracle checks Python independently. Compare freezes
+  at the first differing field. A divergent decision is reproducible from
+  its operation, scalar arguments and the two outputs in the failure file.
+  The seed, book, step and command identify the generated history.
+- A successful mutation target means the fault was detected. A failed build
+  leaves later targets **Unchecked**. **Failed** identifies an attempted check
+  that failed, including infrastructure errors. Timeouts are **Unchecked**.
+  A changed input digest or upstream pin marks previous results **Stale**.
+  Separate digests cover the math model and the Linux program with its adapter,
+  runner, contracts and differential inputs. Only a current local Linux report
+  with all three targets **Passed** and a matching executable hash enables
+  Compare or Rattle. Archived reports are read-only evidence.
