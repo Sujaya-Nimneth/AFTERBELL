@@ -6,12 +6,12 @@ not establish end-to-end correctness or suitability for financial use.
 
 ## Evidence
 
-| Target | Standalone AnTT mathematics | Rattle executable |
+| Target | Standalone AnTT mathematics | Rattle contracts |
 | --- | --- | --- |
-| P1 · Fill and exhaustion | Passed | Unchecked |
-| P2 · Five deltas, conservation and bounds | Passed | Unchecked |
-| P3 · Pairwise price and time | Passed | Unchecked |
-| P4 · Release and repeat | Passed | Unchecked |
+| P1 · Fill and exhaustion | Passed | Passed |
+| P2 · Five deltas, conservation and bounds | Passed | Passed |
+| P3 · Pairwise price and time | Passed | Passed |
+| P4 · Release and repeat | Passed | Passed |
 | Reject requested-quantity credit | Passed | Unchecked |
 
 [Model report](evidence/model.json) · [Reproduction instructions](../verification/rattle/README.md)
@@ -24,12 +24,20 @@ the [external Bazel example](https://github.com/anthropics/rattle/tree/3237c1496
 [language guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md)
 and [threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
 The standalone checker accepted 20 declarations with zero holes. This covers
-mathematical functions on natural numbers and booleans. The separate program
-target `//bridge:afterbell` must check the implementation against its contracts
-at Rattle's intermediate representation (MIR), including totality and machine
-arithmetic. Trust includes the toolchain, front end, AnTT checker and native
-arithmetic, host, private caches and upstream assumptions. Resource exhaustion
-can still abort a program. No application-specific axioms are permitted.
+mathematical functions on natural numbers and booleans. The program target
+`//bridge:afterbell` checked that the pure functions implement those
+specifications at Rattle's intermediate representation (MIR), including
+totality and machine arithmetic. For example, Rattle checks the five outputs
+of `settle`. The separate mathematical lemma derives conservation from them.
+The code applying those outputs to the ledger runs in Python.
+
+Trust includes the toolchain, front end, AnTT checker and native arithmetic,
+upstream definitions, host and private caches. No application-specific axioms
+were added. The compiler itself is trusted even when its last two bootstrap
+stages match. The upstream machine model assumes x86-64-v3 and Linux 6.18
+system call semantics. The measured run used AVX2 and Linux 6.6.159+.
+The host preflight does not prove compatibility with every machine model
+assumption. Resource exhaustion can still abort the program.
 
 ## P1 · Fill
 
