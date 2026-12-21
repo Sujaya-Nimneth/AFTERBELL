@@ -92,8 +92,13 @@ dependencies. Upstream's [checked.bzl](https://github.com/anthropics/rattle/blob
 defines `--define=checked=off` to prevent reuse of release proof archives.
 Each Bazel invocation has a two-hour limit. The mutation runs only after a
 successful positive build. The exchange then exercises the actual executable.
-Finally the API smoke test checks the four snapshots and four retries in each
-mode, including that retries did not send new requests to the child.
+Finally the API smoke test checks the four Ten shares snapshots and four
+retries in each mode, including that retries sent no new requests to the child.
+It also creates an independent market through HTTP in each mode, steps all
+780 seconds, checks the halt and reopening, then compares the terminal snapshot
+and complete event history after removing only the session ID and mode label.
+This smoke test follows the report gate. Its outcome is separate from the
+three targets in the JSON.
 
 Review `verification/rattle/.evidence/{model,rattle}.json` and the adjacent
 private log files. Preserve a failing input before retrying. Copy only reviewed

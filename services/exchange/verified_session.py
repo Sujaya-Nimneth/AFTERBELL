@@ -6,6 +6,7 @@ import api
 from compare_traces import golden
 from engine import Reference, check
 from fastapi.testclient import TestClient
+from simulation import END
 
 
 def exercise_session(client, mode, expected):
@@ -35,9 +36,69 @@ def exercise_session(client, mode, expected):
     return {"mode": mode, "framesIncludingProbe": serial, "retries": len(expected)}
 
 
+def exercise_market(client, mode):
+    """Drive the public step route, including the halt and all 60 closed ticks."""
+    response = client.post("/api/market", json={})
+    response.raise_for_status()
+    initial = response.json()
+    check("market mode", mode, initial["mode"])
+    sid = initial["sessionId"]
+    child = api.market.child
+    serial = child.serial if child else 0
+    if mode != "reference":
+        check("dedicated process", True, child is not None and child is not api.process)
+    for tick in range(1, END + 1):
+        step = client.post(f"/api/market/{sid}/control", json={"action": "step"})
+        step.raise_for_status()
+        check("market tick", tick, step.json()["tick"])
+    frame = client.get("/api/market").json()
+    check("market session", sid, frame.pop("sessionId"))
+    check("terminal mode", mode, frame.pop("mode"))
+    check("market frozen", None, frame["frozen"])
+    check("market closed", True, frame["complete"])
+    for event in frame["events"]:
+        check("event session", sid, event.pop("sessionId"))
+    check(
+        "trigger",
+        ["t181"],
+        [e["trade"] for e in frame["events"] if e["kind"] == "halt"],
+    )
+    check(
+        "reopened", [720], [e["tick"] for e in frame["events"] if e["kind"] == "reopen"]
+    )
+    if child:
+        check(
+            "market decisions",
+            True,
+            api.market.child is child and child.serial > serial,
+        )
+    print(
+        json.dumps(
+            {
+                "mode": mode,
+                "marketFrames": child.serial if child else 0,
+                "marketEvents": frame["sequence"],
+                "volume": frame["volume"],
+            }
+        )
+    )
+    return frame
+
+
 if __name__ == "__main__":
     expected = golden(Reference())
+    reference = None
     with TestClient(api.app) as client:
         for mode in ("reference", "compare", "rattle"):
             print(json.dumps(exercise_session(client, mode, expected)))
+            frame = exercise_market(client, mode)
+            if mode == "reference":
+                reference = frame
+            else:
+                check("complete market snapshot", True, frame == reference)
+            check(
+                "independent ten-share book",
+                expected[-1],
+                client.get("/api/snapshot").json(),
+            )
     print(json.dumps(expected[-1]["fills"]))
