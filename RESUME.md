@@ -1,105 +1,76 @@
-# AFTERBELL · Phase 4 paused by user · 2026-12-21
+# AFTERBELL · Phase 4 · 2026-12-21
 
-Resume Phase 4 only on testing-main. Read AFTERBELL_BUILD_PROMPT.md and
-this file fully. The user explicitly authorized push, PR to main, checked
-merge and sync, keeping testing-main. No push or PR yet. Do not merge
-with failed or blocked required validation. No Phase 5 without approval.
+Stop here until the user explicitly approves Phase 5. Recommended reasoning
+level **Extra High**. Read AFTERBELL_BUILD_PROMPT.md and this file in full.
+Check the remote merge state and start on the existing testing-main branch.
+The user's push and checked merge exception was for Phase 4 only.
 
-Local commits through 2608938 implement the market. See docs/MARKET.md.
-Frozen setup, 170 pytest tests, strict TS, production build, Ruff, Prettier,
-both Chrome dev smokes including injected gap recovery, AnTT positive and
-negative, and portable Rust comparison passed. Final empty-state CSS and
-gap smoke added after build. Rerun make test, make build, make dev and in
-another shell make smoke and make market-smoke. Both services stopped.
-Seed 941, Flash crash, default mix, 20× on /shock gives t181 at $92.89
-at 09:41 and reopening at 09:42. 844 events, 208 fills, 852 shares.
-Normal session has no halt. 1× and 20× match in virtual clock tests.
-M2 benchmark in .tools/p4bench.log, reproduce with make benchmark.
+## Run and reproduce
 
-Outstanding Linux gate: Mac preflight and rattle-verify exit 2 as expected.
-Archived Linux digest stale after integration changes. No proof inputs in
-the kernel itself changed. User authorized signed-in Chrome Colab, no
-compute purchases. Existing AFTERBELL preflight notebook has High RAM CPU.
-New VM released on pause during environment preparation, before upload
-or checks. Reconnect only when resuming. Private ignored .tools/phase4/
-hbr-phase4.tgz contains phase4.tar.gz (Git archive) and pinned compiler.
-Check source digest against verification.rattle.evidence.digest("rattle")
-and compiler hash against Phase 3 report. Follow verification/rattle/README.md,
-using the matching compiler backup on clean upstream. Run make rattle-preflight,
-make rattle-verify, make rattle-smoke and Linux pytest. Save validated
-report, release VM. Finish docs/MODEL.md, PROOFS.md, BENCHMARKS.md and
-replace this interim handoff before final checks and Git workflow.
+- At the repository root run `make setup`, then `make dev`. The frontend
+  listens on http://127.0.0.1:3000 and the API on 127.0.0.1 port 8000.
+  Ctrl+C stops both. Ten shares at / retains its independent $2,000 and
+  ten shares. Reset, Run example and Cancel remainder give fills of 7
+  and 3 and release B's remaining $404.
+- Open http://127.0.0.1:3000/shock. Use Flash crash, seed 941, 32 agents,
+  shock 660, quantity 400, threshold 700 bp, no extras or visitor orders.
+  Choose New session, 20× and Play. Select the 09:41 candle and Trigger · t181.
+  Four makers withdrew 73 bid shares. An 80-share IOC sold 64. Event 757
+  delivered 16 to value-4 from institution-1 for $1,486.24 at $92.89.
+  The fictional halt released 16 unfilled shares, allowed cancellations
+  at 09:41:01 and reopened at 09:42:00. The low of $91.40 followed reopening.
+  The [fixture](scenarios/flash-crash.json) gives 491 commands, 844 events,
+  208 fills, 852 shares traded and $96.97 close. Normal session closed
+  at $100.02 with 767 shares traded and no halt.
 
-## Previous handoff (historical)
+## Where to continue
 
-# AFTERBELL · Phase 3 · 2026-12-21
+[Market rules, API and accounting](docs/MARKET.md) · [Exchange](docs/MODEL.md)
+· [Performance](docs/BENCHMARKS.md) · [Proof scope](docs/PROOFS.md)
 
-Only Phase 3 was requested. Wait for explicit approval before starting
-Phase 4 (recommended reasoning level **High**). At the next session read
-the local AFTERBELL_BUILD_PROMPT.md, this handoff and the relevant tests.
-Keep the existing testing-main branch. Check the remote for merge status.
+In services/exchange, agents.py owns private seeded streams and decisions.
+simulation.py sequences public news, funded orders, halt and reopening.
+engine.py commits the triggering fill before releasing the remainder.
+analytics.py marks portfolios at executions. live.py serializes commands
+and integer ticks. apps/web/app/shock/feed.ts recovers WebSocket gaps via
+HTTP. One market is shared in memory alongside Ten shares. Each owns its
+kernel. Sessions stop at 780 seconds, 1,024 accepted commands or 4,096
+receipts. Reproduction assumes the same runtime, inputs and command ticks.
+The Phase 5 starting point after approval is Experiment A. Isolate the
+pre-c3 fork from Ten shares and reject the faulty candidate before commit.
+There is no persistent replay, branch editor or fault injection UI yet.
 
-## Run and inspect
+## Evidence
 
-- From the root run `make setup`, `make test`, `make build`, then `make dev`.
-  Open http://127.0.0.1:3000. One local API writer listens on 127.0.0.1 port
-  8000. In another terminal `make smoke` resets the shared session and drives
-  Chrome. Ctrl+C stops both services.
-- Choose **Reset**, **Run example**, inspect fill two, then **Cancel remainder**.
-  A and B each requested seven. They received seven and three at $100.00.
-  B recovered $3.00 price improvement and released the remaining $404.00.
-  Totals stayed at ten shares and $2,000.00.
-- The header opens the mode and evidence dialog. The Mac runs Python by
-  default and can inspect archived Linux evidence. Compare and Rattle
-  require a current local Linux build. Reset before changing modes.
-  A mismatch or subprocess failure freezes writes without fallback.
-- See [exchange rules](docs/MODEL.md), [proof boundaries](docs/PROOFS.md)
-  and [pinned setup](verification/rattle/README.md). After explicit Linux
-  compiler setup run `make rattle-preflight && make rattle-verify && make rattle-smoke`.
-  A private, non-executable compiler backup on this Mac is in
-  `.tools/phase3/hbr-compiler-3237c14`. Check its SHA-256 against the Linux
-  report before reuse on the identical clean upstream revision. Keep
-  compiler binaries and caches out of Git.
-
-## Evidence and limits
-
-- [AnTT](docs/evidence/model.json) on macOS arm64 passed 20 declarations,
-  zero holes, in 0.297 s. The faulty math copy was rejected in 0.290 s at
-  `buyer_credit` and `c3`. Run `make antt` with the optional local checker.
-- [Rattle](docs/evidence/rattle.json) used upstream
-  `3237c1496bb7566637d2bacf51c67d8c984d4e56` on a temporary Linux x86-64
-  Colab CPU runtime with AVX2, 8 CPUs, 50.99 GiB and Bazel 9.3.1.
-  The bootstrap took 19,024 seconds. Stages 4 and 5 matched. The first build
-  treated the model's `settle` name as a handwritten answer. Renaming it
-  to `model_settle` fixed the conflict without weakening any contract.
-  Clean verification passed in 629.084 s. The isolated mutation failed
-  only `settle-returns-clause-buyer_credit` in 87.353 s, as required. The
-  largest child RSS was 8.50 GiB, not a combined worker measurement.
-  The diagnostic used 0 filled and 1 requested. The model and fault
-  injection tests also demonstrate the valid 3-of-7 case.
-- The verified executable and Python matched on 12,800 commands across
-  ten seeds, 256 boundary groups and 12 invalid frames in 5.875 s. No
-  failing seed. All three API modes produced identical snapshots with
-  four retries per mode. The Linux modes used one child per session.
-  A separate `make portable-kernel` run under rustc matched the trace.
-- Frozen setup, 138 pytest tests on Mac and Linux, strict TypeScript,
-  production build, Ruff, Prettier, actionlint and 1280×800 Chrome smoke
-  in dev and production passed. Both Mac services stopped. Mac Rattle
-  preflight and verification exited 2 as expected. GitHub Actions has
-  no matching trusted runner. The manual workflow was linted only.
-- The temporary Colab VM was released after saving the notebook and
-  verifying both source digests, the compiler hash and the tested binary
-  hash. Logs and binaries are private under ignored `.tools/phase3/`.
-  Preserve the two small reports in `docs/evidence`. Rerun the applicable
-  checks on input changes. A stale report cannot enable execution.
-
-## Next session
-
-P1–P4 cover minimum fill, five settlement deltas, funded conservation
-and bounds, pairwise price-time priority and single-reservation release.
-Repeat guarantees use the updated quantities. The complete book, identity,
-delivery, parsing, retries and persistence are outside the formal claim.
-No Phase 3 proof target remains open within this scope. Rattle remains
-an unaudited research preview. With approval, start Phase 4 at the
-market simulation section of the brief, preserving deterministic replay
-and the existing injected kernel boundary.
+- Frozen setup, `make test` (170 Python tests and strict TypeScript),
+  `make build`, Ruff and Prettier passed. With the app running, `make smoke`
+  and `make market-smoke` passed in development and production Chrome,
+  including gap recovery, trading, cancellation, the halt and control.
+  The smokes reset shared state. Tests compared 1× and 20× events and
+  ledgers with a tick-600 order, pause and step using a controlled clock.
+  All 68 preset runs conserved $1,700,000 and 12,800 shares and reconciled
+  P&L and inventory limits. No failing seed was found.
+- `make benchmark` on the 16 GiB M2 measured 4,319 commands/s with 32
+  agents and 3,379 at the 63-agent cap plus one visitor. Peak process
+  RSS was at most 34.2 MiB. This excludes the API, rendering and Rattle.
+- On macOS arm64, `make antt` passed 20 declarations with zero holes
+  and caught the requested-quantity mutation. `make portable-kernel`
+  reproduced the Linux differential results under rustc. It supplies
+  conventional tests only. Mac Rattle preflight and verification exit 2
+  as expected. The Mac uses Python and can display the archived reports.
+- Linux x86-64 AVX2 Colab passed preflight, 170 tests, a clean Rattle build
+  (640.269 s), exact rejection of the bad buyer credit (102.400 s) and
+  differential checks (7.300 s). Python and the executable agreed on
+  12,800 commands across ten seeds, 256 boundary groups, 12 malformed
+  frames and the full shock. Reference, Compare and Rattle passed the
+  780-step HTTP comparison and Ten shares retries. The production proof
+  dialog was checked again after archiving. The VM was released.
+- [Pinned Linux setup](verification/rattle/README.md) then
+  `make rattle-preflight && make rattle-verify && make rattle-smoke`.
+  On Colab, missing ensurepip required installing pinned uv into a temporary
+  directory with pip. The manual GitHub workflow needs a trusted runner.
+  Keep the two reviewed JSON reports under docs/evidence. Recheck them
+  when inputs change. The ignored .tools/phase3/hbr-compiler-3237c14
+  matches the recorded compiler hash. Logs and binaries stay private.
+  Only P1–P4 are proved under the documented assumptions. The simulator,
+  book orchestration and delivery have conventional regression coverage.
