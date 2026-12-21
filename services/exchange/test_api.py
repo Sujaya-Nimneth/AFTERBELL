@@ -122,3 +122,25 @@ def test_first_failure_trace_and_clean_retry(monkeypatch, broken):
         assert "private" not in res.text
     assert read() == before
     assert post(buy).json()["volume"] == 7
+
+
+def test_out_of_range_kernel_diagnostic_is_exact_on_the_wire(monkeypatch):
+    class Oversize(Reference):
+        def fill(self, resting, incoming):
+            return 2**53 + 1
+
+    before = post(ask).json()
+    monkeypatch.setattr(api, "kernel", Oversize())
+    result = post(buy)
+    assert result.status_code == 500
+    assert result.json()["trace"]["actual"] == "9007199254740993"
+    assert read() == before
+
+
+def test_unknown_account_cannot_acquire_an_order_id():
+    before = read()
+    result = post(dict(ask, owner="Z"))
+    assert result.status_code == 409
+    assert result.json()["code"] == "UNKNOWN_OWNER"
+    assert read() == before
+    assert post(dict(ask, id="fresh")).json()["orders"]["s1"]["arrival"] == 1

@@ -252,3 +252,26 @@ def test_invariants_diagnose_first_bad_field():
     state.fills[-1]["id"] = "t1"
     with pytest.raises(Failure, match="trade.id"):
         reconcile(state)
+
+
+def test_release_only_the_unfilled_ask_and_keep_the_resting_self_bid():
+    state = run(
+        State({"A": Balance(1000, freeShares=6), "B": Balance(1000)}),
+        order("a", "A", "sell", 4, 100),
+        order("b", "B", "buy", 3, 105),
+        cancel("a", "A"),
+    )
+    assert state.ledger[-1]["freeShares"] == 1
+    assert state.accounts["A"] == Balance(1300, freeShares=3)
+    state = run(
+        state,
+        order("own", "A", "buy", 1, 100),
+        order("other", "B", "buy", 1, 110),
+        order("sell", "A", "sell", 3, 90, kind="market"),
+    )
+    assert state.accounts["A"] == Balance(1310, 100, 2)
+    assert state.orders["own"].remaining == 1
+    assert state.orders["sell"].closeReason == "SELF_MATCH"
+    assert state.orders["sell"].cancelled == 2
+    assert state.ledger[-1]["freeShares"] == 2
+    assert run(state, cancel("own", "A")).accounts["A"] == Balance(1410, freeShares=2)

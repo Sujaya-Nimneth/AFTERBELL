@@ -81,13 +81,17 @@ try {
 
   // Correcting a rejection must submit a fresh ID, even at the same sequence.
   const input = (label) => page.getByLabel(label, { exact: true });
-  await input("Quantity").fill("1.5");
-  await click("Buy HBR");
-  await see("Enter 1 to 1,000,000 whole shares.");
+  for (const bad of ["1.5", "0", "-1", "1000001", "1e2"]) {
+    await input("Quantity").fill(bad);
+    await click("Buy HBR");
+    await see("Enter 1 to 1,000,000 whole shares.");
+  }
   await input("Quantity").fill("3");
-  await input("Limit price").fill("0.291");
-  await click("Buy HBR");
-  await see("Enter $0.01 to $1,000,000 with up to two decimals.");
+  for (const bad of ["0.291", "0", "-0.01", "1000000.01", "1e2", " 1"]) {
+    await input("Limit price").fill(bad);
+    await click("Buy HBR");
+    await see("Enter $0.01 to $1,000,000 with up to two decimals.");
+  }
   assert.equal((await snapshot()).sequence, 0);
   await input("Limit price").fill("0.29");
   await click("Buy HBR");
