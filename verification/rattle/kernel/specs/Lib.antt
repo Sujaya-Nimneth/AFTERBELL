@@ -1,0 +1,41 @@
+-- Units are shares and cents. Debits are magnitudes, never wrapped negatives.
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from native.Bool use ltb
+from std.Bool use cond
+from std.Path use ◌≡◌
+
+abbrev pub size : ℕ → ℕ → ℕ
+size r i = cond (ltb r i) r i
+
+abbrev pub Delta : Type 0
+Delta = ℕ × ℕ × ℕ × ℕ × ℕ
+
+-- Outputs in wire order. Separate the buyer credit for the mutation test.
+abbrev pub transfers : ℕ → ℕ → ℕ → Delta → Type 0
+transfers f p l d =
+    (d.0 ≡ f * (l - p)) × (d.1 ≡ f * l) × (d.3 ≡ f * p) × (d.4 ≡ f)
+
+abbrev pub receives : ℕ → Delta → Type 0
+receives f d = d.2 ≡ f
+
+abbrev pub valid : ℕ → ℕ → ℕ → ℕ → Type 0
+valid f requested p l =
+    (0 < f) × (f ≤ requested) × (requested ≤ 1000000) ×
+    (0 < p) × (p ≤ l) × (l ≤ 100000000)
+
+-- Only the five affected fields of two distinct accounts. Combining the
+-- fields gives a conservative upper bound even if other accounts exist.
+abbrev pub funded : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+funded f l cash held shares proceeds stock =
+    (f * l ≤ held) × (f ≤ stock) ×
+    (cash + held + proceeds ≤ 100000000000000) × (shares + stock ≤ 1000000000)
+
+from native.Bool use eqb
+from std.Bool use Bool
+
+-- True means choose the left candidate. Eligibility belongs to the book.
+abbrev pub first : Bool → ℕ → ℕ → ℕ → ℕ → Bool
+first buying a t b u = cond (eqb a b) (ltb t u) (cond buying (ltb a b) (ltb b a))
+
+abbrev pub released : Bool → ℕ → ℕ → ℕ × ℕ × ℕ
+released bid q l = (cond bid (q * l) 0, cond bid 0 q, 0)

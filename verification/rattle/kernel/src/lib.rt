@@ -1,0 +1,43 @@
+#![targets("x86_64-linux")]
+
+#[total]
+pub fn fill(resting: u32, incoming: u32) -> u32
+    ensures { result ≡ specs.size resting incoming }
+{
+    if resting < incoming { resting } else { incoming }
+}
+
+#[total]
+fn amount(qty: u32, price: u32) -> u64
+    ensures { result ≡ qty * price }
+{
+    (qty as u64) * (price as u64)
+}
+
+// Debit fields 1 and 4 are unsigned magnitudes. The bridge rejects price
+// above limit. Natural subtraction is exact throughout that domain.
+#[total]
+pub fn settle(filled: u32, requested: u32, price: u32, limit: u32) -> (u64, u64, u32, u64, u32)
+    ensures { specs.transfers filled price limit result }
+    ensures buyer_credit { specs.receives filled result }
+{
+    let credit = filled;
+    let refund = amount(filled, limit.saturating_sub(price));
+    (refund, amount(filled, limit), credit, amount(filled, price), filled)
+}
+
+#[total]
+pub fn first(buying: bool, a: u32, t: u32, b: u32, u: u32) -> bool
+    ensures { result ≡ specs.first buying a t b u }
+{
+    if a == b { return t < u; }
+    if buying { a < b } else { b < a }
+}
+
+// Cash and share magnitudes move from held to free. Last field is new open.
+#[total]
+pub fn release(bid: bool, qty: u32, limit: u32) -> (u64, u32, u32)
+    ensures { result ≡ specs.released bid qty limit }
+{
+    if bid { (amount(qty, limit), 0, 0) } else { (0, qty, 0) }
+}
