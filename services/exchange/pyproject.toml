@@ -1,0 +1,11 @@
+[project]
+name = "afterbell-exchange"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["fastapi<1", "pydantic>=2,<3", "uvicorn<1"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx2", "hypothesis"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

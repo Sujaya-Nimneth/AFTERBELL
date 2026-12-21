@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "ten-shares",
+  "symbol": "HBR",
+  "referenceCents": 10000,
+  "accountFields": ["freeCash", "heldCash", "freeShares", "heldShares"],
+  "initial": {
+    "S": [0, 0, 10, 0],
+    "A": [100000, 0, 0, 0],
+    "B": [100000, 0, 0, 0]
+  },
+  "commands": [
+    {"id":"c1","kind":"limit","order":"s1","owner":"S","side":"sell","qty":10,"limitCents":10000},
+    {"id":"c2","kind":"limit","order":"a1","owner":"A","side":"buy","qty":7,"limitCents":10100},
+    {"id":"c3","kind":"limit","order":"b1","owner":"B","side":"buy","qty":7,"limitCents":10100},
+    {"id":"c4","kind":"cancel","order":"b1","owner":"B"}
+  ],
+  "expectedFills": [
+    {"maker":"s1","taker":"a1","qty":7,"priceCents":10000},
+    {"maker":"s1","taker":"b1","qty":3,"priceCents":10000}
+  ],
+  "afterC3": {
+    "S": [100000, 0, 0, 0],
+    "A": [30000, 0, 7, 0],
+    "B": [29600, 40400, 3, 0]
+  },
+  "afterC4": {
+    "S": [100000, 0, 0, 0],
+    "A": [30000, 0, 7, 0],
+    "B": [70000, 0, 3, 0]
+  }
+}
