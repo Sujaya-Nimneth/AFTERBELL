@@ -1,0 +1,255 @@
+.shock {
+  padding: 24px 0 60px;
+}
+.shock section {
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.shock button,
+.shock input,
+.shock select {
+  border-radius: 6px;
+  background: #1c2431;
+  border: 1px solid #334052;
+  padding: 8px 12px;
+  font-size: 13px;
+  max-width: 100%;
+  min-width: 0;
+}
+.shock button.primary {
+  background: var(--blue);
+  color: #0b1831;
+}
+.shock p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.shock h1 {
+  font-size: 23px;
+  margin: 0 0 3px;
+}
+.headline,
+.settings,
+.visitor,
+.mix,
+.metrics,
+.activity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.headline strong {
+  font: 18px var(--mono);
+}
+.shock .trigger {
+  color: #ffb467;
+}
+.settings,
+.visitor,
+.mix {
+  align-items: end;
+  margin-top: 16px;
+}
+.shock label {
+  flex: 1 1 75px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.settings label:first-child {
+  flex: 1.3 1 155px;
+}
+.settings details {
+  flex-basis: 100%;
+}
+.settings summary {
+  color: var(--blue);
+  cursor: pointer;
+  font-size: 13px;
+}
+.mix label:last-child {
+  flex-basis: 160px;
+}
+.metrics {
+  border-block: 1px solid var(--line);
+  margin: 14px 0;
+  padding: 12px 0;
+}
+.metrics div {
+  flex: 1 0 102px;
+  font: 16px var(--mono);
+}
+.metrics small {
+  display: block;
+  margin-bottom: 4px;
+}
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(330px, 1fr);
+  gap: 14px;
+}
+.plot {
+  display: grid;
+  grid-template-columns: 62px repeat(14, minmax(0, 1fr));
+  height: 178px;
+  margin: 14px 0 64px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--line) 0 1px,
+    transparent 1px 44px
+  );
+}
+.scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 12px var(--mono);
+  padding: 8px 0;
+}
+.shock .plot button {
+  position: relative;
+  display: block;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 1px;
+  --c: var(--teal);
+}
+.shock .plot .downbar {
+  --c: var(--red);
+}
+.plot span:not(.scale span) {
+  position: absolute;
+  background: var(--c);
+  left: 25%;
+  width: 50%;
+}
+.plot span.wick:not(.scale span) {
+  left: 49%;
+  width: 2px;
+}
+.plot .vol {
+  bottom: -38px;
+  opacity: 0.55;
+}
+.plot small {
+  position: absolute;
+  bottom: -58px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.shock .plot button[aria-pressed="true"],
+.shock .plot button:hover {
+  background: #91b4ff1c;
+  outline: 1px solid #91b4ff70;
+}
+.ohlc,
+.flow,
+.deal,
+.levels4 {
+  font: 12px/1.7 var(--mono);
+}
+.flow {
+  height: 220px;
+  overflow: auto;
+  margin-top: 12px;
+}
+.flow > div,
+.levels4 > div > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.flow small {
+  flex: none;
+}
+.flow button {
+  background: none;
+  border: none;
+  text-align: left;
+  color: var(--blue);
+  padding: 0;
+  font: inherit;
+}
+.flow button[aria-pressed="true"] {
+  color: #ffb467;
+}
+.deal {
+  background: #202a39;
+  padding: 10px;
+  margin-top: 10px;
+}
+.levels4 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 12px;
+}
+.levels4 small {
+  display: block;
+}
+.levels4 b {
+  color: var(--teal);
+  margin-left: auto;
+}
+.levels4 > div + div b {
+  color: var(--red);
+}
+.activity {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.activity b {
+  color: var(--ink);
+}
+.shock .tablewrap {
+  max-height: 340px;
+  margin-top: 12px;
+}
+.shock table {
+  min-width: 900px;
+  table-layout: auto;
+}
+.shock td,
+.shock th {
+  width: auto;
+  padding: 0 10px;
+}
+@media (max-width: 900px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shock section {
+    padding: 12px;
+  }
+  .plot {
+    grid-template-columns: 51px repeat(14, minmax(0, 1fr));
+  }
+  .plot small,
+  .scale {
+    font-size: 10px;
+  }
+  .flow > div {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .headline .spacer {
+    flex-basis: 100%;
+  }
+  .shock h2 {
+    flex-wrap: wrap;
+  }
+  .top:has(.switch-scenario) {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    gap: 8px;
+  }
+}

@@ -280,5 +280,15 @@ class Session:
             haltUntil=self.halt_until,
             complete=self.complete,
             frozen=self.frozen,
+            visitorOrders=[
+                {
+                    "id": key,
+                    "side": o.limit.side,
+                    "remaining": o.remaining,
+                    "price": o.limit.limitCents,
+                }
+                for _, _, key in self.book.bids + self.book.asks
+                if (o := self.book.orders[key]).limit.owner == "visitor"
+            ],
             **self.stats.summary(self.book),
         )

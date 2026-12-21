@@ -2,14 +2,30 @@
   "config": {
     "preset": "Flash crash",
     "seed": 941,
-    "mix": {"maker":4,"value":5,"momentum":5,"noise":10,"institution":1,"seeker":3,"panic":2,"reversion":2},
+    "mix": {
+      "maker": 4,
+      "value": 5,
+      "momentum": 5,
+      "noise": 10,
+      "institution": 1,
+      "seeker": 3,
+      "panic": 2,
+      "reversion": 2
+    },
     "shock": 660,
     "quantity": 400,
     "threshold": 700
   },
   "expected": {
-    "tick":660, "trade":"t181", "maker":"bot11", "taker":"bot444",
-    "qty":16, "priceCents":9289, "release":16, "reopen":720,
-    "volume":852, "close":9697
+    "tick": 660,
+    "trade": "t181",
+    "maker": "bot11",
+    "taker": "bot444",
+    "qty": 16,
+    "priceCents": 9289,
+    "release": 16,
+    "reopen": 720,
+    "volume": 852,
+    "close": 9697
   }
 }

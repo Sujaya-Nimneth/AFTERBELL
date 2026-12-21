@@ -1071,3 +1071,11 @@ dialog .provenance {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.switch-scenario {
+  color: var(--blue);
+  text-decoration: none;
+  font-weight: 600;
+}
+.switch-scenario:hover {
+  text-decoration: underline;
+}
