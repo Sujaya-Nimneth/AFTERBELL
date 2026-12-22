@@ -101,10 +101,10 @@ This smoke test follows the report gate. Its outcome is separate from the
 three targets in the JSON.
 
 Review `verification/rattle/.evidence/{model,rattle}.json` and the adjacent
-private log files. Preserve a failing input before retrying. Copy only reviewed
+private log files. Preserve a failing input before retrying. Copy reviewed
 JSON into `docs/evidence/` for read-only inspection elsewhere. Check that
 `evidence.read` reports current inputs after transfer. Reports are local
-records, not signed attestations. Keep binaries, logs and caches out of Git.
+records, not signed attestations. Keep binaries, raw private logs and caches out of Git. Review public execution logs for sensitive data.
 
 ### GitHub Actions
 

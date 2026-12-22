@@ -177,3 +177,46 @@ event histories matched after removing session IDs and mode labels.
 The tests cover integration with the halt, bot strategies, accounting and
 event delivery. These are outside the P1–P4 proofs. A report with a current
 source digest records what was tested and does not extend the proof scope.
+
+## Release audit · 2026-12-22
+
+[Linux build, smoke and benchmark log](evidence/linux.log) ·
+[Expanded Linux regression](evidence/linux-regression.log) ·
+[Reproduction](REPRODUCE.md)
+
+A fresh build from `e05b6a8` reused the pinned compiler on an eight-vCPU
+High RAM Colab CPU runtime with 50.99 GiB RAM, AVX2 and Python 3.13.18.
+The kernel and its assumptions match Phase 4. The input digest also covers
+the local API guard and dependency lock. The subsequent exchange archive
+`b365f52` added storage, replay and test changes outside the checked kernel.
+Both archives returned the same proof-input digest
+`db502fd380b3e3cc500a1fe629e823ac5333776b3055b74ca9032c33a4029d8a`.
+
+| Gate | Observed result |
+| --- | --- |
+| Standalone AnTT on Mac | 20 declarations, zero holes. Changing credit rejected buyer_credit and c3 |
+| Rattle program on Linux | Exit 0 in 526.380 s, largest child peak 8,983,156 KiB |
+| Rattle mutation | Exit 1 in 74.883 s with a counterexample to settle-returns-clause-buyer_credit |
+| Differential | Exit 0 in 5.088 s. 12,800 commands, 10 seeds, 256 boundary groups, 12 invalid frames and a 491-command market |
+| Integration | All three modes agreed on Ten shares and 844 market events. 213 tests initially, then 222 passed on the expanded archive |
+
+The kernel witness had requested = 1 and filled = price = limit = 0.
+The pure contract covers those inputs. The bridge rejects that order.
+For a reachable witness see c3 in the mathematical model and the disposable
+lab, where 7 requested and 3 filled yield 4 phantom shares. Both preserve
+the original specification. The positive targets have no reported unresolved
+obligations. Only the deliberately modified target failed its obligation.
+The local portable Rust trace result also matched the Linux differential
+result, including its digest. That is conventional cross-platform testing.
+
+| Property | Formal scope | Runtime and test coverage outside it |
+| --- | --- | --- |
+| Cash and shares, refunds | P2 for one funded fill | Reconcile all free and held accounts and orders on commit. Tests reprice accounts and bars from executions across seeds |
+| No duplicate fill or release | P1 exhaustion and P4 on updated state | Unique IDs, receipts, retry and cancellation tests. No proof of event delivery |
+| Priority | P3 over two eligible candidates | Heap selection, self-cross refusal and sweeps checked against the sorted oracle |
+| Bounds | Kernel operations and P2 bounded balances | Input limits, hold checks, nonnegative balances and aggregate limits in Python. No machine proof for codecs or UI |
+| State transitions | Pure function postconditions only | Atomic command, rollback, halt, reopening, replay and fault tests. No whole-session or concurrency proof |
+
+The Linux host model caveat above remains. Python, browser code, downloaded
+reports, scheduling, persistence and the compiler itself are outside these
+proofs. A report is a reproducibility record, not a security attestation.
