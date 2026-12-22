@@ -1,0 +1,113 @@
+.research .library {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.research .import-file {
+  position: relative;
+  color: var(--blue);
+  font-weight: 550;
+  cursor: pointer;
+}
+.import-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.import-file:focus-within {
+  outline: 2px solid var(--blue);
+}
+.research .timecode {
+  font: 20px var(--mono);
+  margin-right: 6px;
+}
+.research .alternate {
+  color: #f5bf69;
+}
+.research .prints {
+  display: flex;
+  height: 100px;
+  gap: 10px;
+  margin: 13px 4px 0 0;
+}
+.prints > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.research .prints svg {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  cursor: crosshair;
+}
+.research input[type="range"] {
+  cursor: pointer;
+  flex: 1;
+  accent-color: var(--blue);
+  padding: 0;
+}
+.research .landmarks {
+  margin-top: 10px;
+  gap: 6px;
+}
+.research .landmarks :is(button, select) {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.research table[aria-label="Comparison"] {
+  margin: 12px 0 0;
+}
+.research .positions,
+.research .tape-list,
+.research details > form,
+.research section:not(.breach) > details {
+  margin: 12px 0;
+}
+.research .positions .overflow {
+  max-height: 300px;
+}
+.tape-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 70px minmax(0, 1fr);
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  padding: 6px 3px;
+  font: 12px var(--mono);
+  justify-content: start;
+}
+.tape-list button span:not(:last-child) {
+  color: var(--muted);
+}
+.tape-list button span:last-child {
+  overflow-wrap: anywhere;
+}
+.research .resting {
+  max-height: 245px;
+}
+.research .resting button {
+  color: var(--blue);
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: auto;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  .tape-list button {
+    font-size: 11px;
+    grid-template-columns: 30px 58px minmax(0, 1fr);
+  }
+  .research .library {
+    gap: 10px;
+  }
+}
