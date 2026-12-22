@@ -43,7 +43,7 @@ import {
   Rejection,
   request,
   time,
-} from "./market";
+} from "../market";
 
 function Header({
   state,
@@ -76,7 +76,7 @@ function Header({
   return (
     <header>
       <div className="shell top">
-        <div className="brand">
+        <a href="/" aria-label="AFTERBELL terminal" className="brand">
           <svg
             width="32"
             height="30"
@@ -87,7 +87,7 @@ function Header({
             <path d="M0 26 12 4h6L6 26zm10 0L20 8l3 5-7 13zm10 0 5-9 5 9z" />
           </svg>
           AFTERBELL
-        </div>
+        </a>
         <span className="sim">Simulation</span>
         <a className="switch-scenario" href="/shock">
           The 09:41 Shock →

@@ -35,7 +35,7 @@ try {
       socket.send(JSON.stringify({ ...frame, sequence: frame.sequence + 1 }));
     });
   });
-  await page.goto(root);
+  await page.goto(root + "/ten");
   await page.getByRole("link", { name: /09:41 Shock/ }).click();
   await see("Connected");
   assert.ok(connections >= 2);
