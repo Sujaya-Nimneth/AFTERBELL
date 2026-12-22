@@ -7,7 +7,7 @@ shock 660 seconds, sell 400 and halt 700 basis points. Leave the default
 **Play**. Select the 09:41 candle and **Trigger · t181**. Inspect the flow
 in ascending event order. Reopening takes three real seconds at 20×.
 Repeat with **Normal session**. Creating a session replaces the shared market.
-[Ten shares](http://127.0.0.1:3000) has an independent ledger.
+[Ten shares](http://127.0.0.1:3000/ten) has an independent ledger.
 
 ## Clock, funding and decisions
 
