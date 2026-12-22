@@ -16,6 +16,8 @@ single command that ends at #759. Its four fills, halt and release commit
 together, so the book and balances show the completed command. Select
 **Orders** to find both originating orders, or **Accounts** for balances.
 
+The audit table formats up to 64 rows. Use Older and Newer below it to
+move between pages. Account filters apply to the entire visible history.
 The chart uses simulated event time. Empty candle intervals have no marks.
 Selecting a candle opens its last execution. The time selector provides
 OHLC and volume in text. The heatmap gives each observed price one row,
@@ -180,7 +182,14 @@ while retaining every event.
   immutable earlier checkpoints and verifies the unchanged prefix.
 - [Archives](../services/exchange/archive.py) use atomic content-addressed
   local files under `.afterbell/v1`, a four-run cache and a 32 MiB per-file
-  limit. Saved files are retained until manually removed. The 780-second,
+  limit. The library refuses new files above 512 MiB. Recovery never
+  overwrites an existing file. Back up the library with the app stopped.
+  Move damaged or unwanted files outside the directory before retrying.
+  Keep parent and alternative together or export the alternative first.
+  Changed files invalidate cached copies. Decompression rejects incomplete,
+  trailing or oversized checkpoint streams with a 2 MiB output limit.
+  Use a trusted local filesystem with hard-link support. A sudden power
+  loss can still require storage recovery. The 780-second,
   1,024-command and 4,096-receipt limits still apply. GET `/{id}/export`
   under the replay route or use the export links. POST that JSON to
   `/api/replay/import` or use **Import**. The 6 MiB format carries the

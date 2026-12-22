@@ -122,8 +122,10 @@ command sequence. Every event carries schema version, session ID, branch
 root, one-based sequence, tick, kind and a nullable command ID. The lock
 serializes inputs and clock advances. Each socket keeps a cursor, with
 one outstanding send and a three-second deadline. The client refreshes
-from HTTP on disconnect, replacement or sequence gap. Snapshots combine
-visual updates at about 10 Hz. History is bounded by 1,024 accepted commands,
+from HTTP on disconnect, replacement, malformed frames or a sequence gap.
+A change wakes each waiting reader. Multiple updates can share one wake-up.
+The next frame includes every event after that reader's cursor, with the
+latest snapshot. There is no per-reader event queue or idle polling. History is bounded by 1,024 accepted commands,
 4,096 command IDs, 12 extra events and one in-memory session per scenario.
 Use [Replay](REPLAY.md) to capture a durable copy, rewind, fork or import it.
 
