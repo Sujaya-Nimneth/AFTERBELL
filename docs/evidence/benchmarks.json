@@ -1,0 +1,267 @@
+{
+  "hardware": "Apple M2 16 GiB, Darwin arm64 27.3.0, CPython 3.13.5, Node 24.13.1",
+  "seed": 941,
+  "baseline": "8ce02f8",
+  "baselineHarness": "914c8ae",
+  "candidateBackend": "b365f52",
+  "candidateTerminal": "a4a014f",
+  "before": {
+    "simulation": [
+      "8 agents · 548 commands · 241 fills · 4581 cmd/s · submit p50 210 µs p95 360 µs · peak 34.1 MiB",
+      "16 agents · 575 commands · 274 fills · 4056 cmd/s · submit p50 235 µs p95 413 µs · peak 34.2 MiB",
+      "32 agents · 491 commands · 208 fills · 4271 cmd/s · submit p50 221 µs p95 364 µs · peak 33.8 MiB",
+      "48 agents · 504 commands · 216 fills · 3883 cmd/s · submit p50 245 µs p95 393 µs · peak 34.1 MiB",
+      "63 agents · 511 commands · 229 fills · 3515 cmd/s · submit p50 273 µs p95 421 µs · peak 34.0 MiB"
+    ],
+    "replay": [
+      "Capture at 660 · n=30 · median 5.01 ms · p95 5.20 ms",
+      "Restore at 660 · n=30 · median 9.05 ms · p95 9.62 ms",
+      "Seek + inspect · n=60 · median 12.50 ms · p95 22.58 ms",
+      "Fork at 659 through close · n=15 · median 65.34 ms · p95 65.71 ms",
+      "Replay from opening checkpoint + verify · n=15 · median 129.36 ms · p95 131.24 ms",
+      "6416 events/s",
+      "14 checkpoints · 80115 compressed bytes plus 106496 shared RNG bytes · 677849 bytes on disk · 457147 exported bytes",
+      "Cold load + validate · n=10 · median 19.94 ms · p95 49.68 ms",
+      "Peak process RSS 45.0 MiB"
+    ],
+    "microAndExtended": {
+      "exchange": {
+        "ordersPerSecond": 26811,
+        "transitionUs": {
+          "p50": 36.167,
+          "p95": 39.25
+        },
+        "candidateUs": {
+          "p50": 0.125,
+          "p95": 0.167
+        },
+        "settleUs": {
+          "p50": 21.417,
+          "p95": 22.75
+        }
+      },
+      "extended": {
+        "commands": 837,
+        "events": 1534,
+        "seekMs": {
+          "p50": 21.147,
+          "p95": 40.124
+        },
+        "maxMs": 54.34,
+        "sha": "2f6194681e812bc070fd001807eea00caeeb6fd0eacd91124a6b26ce98fd4982"
+      },
+      "peakMiB": 49.9
+    },
+    "populations": [
+      {
+        "agents": 32,
+        "books": 1,
+        "commands": 491,
+        "seconds": 0.118,
+        "cmdPerSec": 4144,
+        "ticksPerSec": 6583.7,
+        "cpuPercent": 99.9,
+        "peakMiB": 40.1
+      },
+      {
+        "agents": 63,
+        "books": 1,
+        "commands": 511,
+        "seconds": 0.148,
+        "cmdPerSec": 3445,
+        "ticksPerSec": 5258.3,
+        "cpuPercent": 99.9,
+        "peakMiB": 40.2
+      },
+      {
+        "agents": 100,
+        "books": 2,
+        "commands": 1008,
+        "seconds": 0.275,
+        "cmdPerSec": 3671,
+        "ticksPerSec": 2840.6,
+        "cpuPercent": 99.7,
+        "peakMiB": 41.9
+      },
+      {
+        "agents": 1000,
+        "books": 20,
+        "commands": 10080,
+        "seconds": 2.785,
+        "cmdPerSec": 3620,
+        "ticksPerSec": 280.1,
+        "cpuPercent": 99.8,
+        "peakMiB": 71.5
+      },
+      {
+        "agents": 10000,
+        "books": 200,
+        "commands": 100800,
+        "seconds": 31.446,
+        "cmdPerSec": 3206,
+        "ticksPerSec": 24.8,
+        "cpuPercent": 99.7,
+        "peakMiB": 376.1
+      }
+    ],
+    "browser": {
+      "browser": "159.0.8154.113",
+      "openMs": 878.457541,
+      "Candles": {
+        "sweepMs": 1021.3459169999999,
+        "taskMs": 241.328,
+        "nodes": 267
+      },
+      "Heatmap": {
+        "sweepMs": 1003.2045829999997,
+        "taskMs": 326.69599999999997,
+        "nodes": 1948
+      },
+      "playback": {
+        "fps": 60.113566349754244,
+        "frames": 361,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 16.700000000000728,
+        "missedIntervals": 0,
+        "clock": "09:41:04"
+      },
+      "heapMiB": 14.33071517944336,
+      "stepToSocketMs": {
+        "median": 101.8999999910593,
+        "p95": 103.59999999403954
+      }
+    }
+  },
+  "after": {
+    "simulation": [
+      "8 agents · 548 commands · 241 fills · 6390 cmd/s · submit p50 147 µs p95 249 µs · peak 33.8 MiB",
+      "16 agents · 575 commands · 274 fills · 5643 cmd/s · submit p50 166 µs p95 281 µs · peak 34.1 MiB",
+      "32 agents · 491 commands · 208 fills · 5624 cmd/s · submit p50 164 µs p95 268 µs · peak 33.9 MiB",
+      "48 agents · 504 commands · 216 fills · 4958 cmd/s · submit p50 191 µs p95 301 µs · peak 34.0 MiB",
+      "63 agents · 511 commands · 229 fills · 4393 cmd/s · submit p50 215 µs p95 332 µs · peak 33.8 MiB"
+    ],
+    "replay": [
+      "Capture at 660 · n=30 · median 5.03 ms · p95 5.16 ms",
+      "Restore at 660 · n=30 · median 8.95 ms · p95 9.16 ms",
+      "Seek + inspect · n=60 · median 12.03 ms · p95 21.25 ms",
+      "Fork at 659 through close · n=15 · median 56.52 ms · p95 166.08 ms",
+      "Replay from opening checkpoint + verify · n=15 · median 96.09 ms · p95 117.10 ms",
+      "8638 events/s",
+      "14 checkpoints · 80115 compressed bytes plus 106496 shared RNG bytes · 677849 bytes on disk · 457147 exported bytes",
+      "Cold load + validate · n=10 · median 19.96 ms · p95 20.50 ms",
+      "Peak process RSS 44.3 MiB"
+    ],
+    "microAndExtended": {
+      "exchange": {
+        "ordersPerSecond": 32055,
+        "transitionUs": {
+          "p50": 30.708,
+          "p95": 32.584
+        },
+        "candidateUs": {
+          "p50": 0.125,
+          "p95": 0.167
+        },
+        "settleUs": {
+          "p50": 18.542,
+          "p95": 19.208
+        }
+      },
+      "extended": {
+        "commands": 837,
+        "events": 1534,
+        "seekMs": {
+          "p50": 18.734,
+          "p95": 33.386
+        },
+        "maxMs": 41.02,
+        "sha": "2f6194681e812bc070fd001807eea00caeeb6fd0eacd91124a6b26ce98fd4982"
+      },
+      "peakMiB": 50.1
+    },
+    "populations": [
+      {
+        "agents": 32,
+        "books": 1,
+        "commands": 491,
+        "seconds": 0.089,
+        "cmdPerSec": 5501,
+        "ticksPerSec": 8738.9,
+        "cpuPercent": 100.0,
+        "peakMiB": 40.1
+      },
+      {
+        "agents": 63,
+        "books": 1,
+        "commands": 511,
+        "seconds": 0.117,
+        "cmdPerSec": 4386,
+        "ticksPerSec": 6694.4,
+        "cpuPercent": 100.0,
+        "peakMiB": 40.1
+      },
+      {
+        "agents": 100,
+        "books": 2,
+        "commands": 1008,
+        "seconds": 0.21,
+        "cmdPerSec": 4797,
+        "ticksPerSec": 3712.2,
+        "cpuPercent": 100.0,
+        "peakMiB": 41.8
+      },
+      {
+        "agents": 1000,
+        "books": 20,
+        "commands": 10080,
+        "seconds": 2.132,
+        "cmdPerSec": 4729,
+        "ticksPerSec": 365.9,
+        "cpuPercent": 100.0,
+        "peakMiB": 72.6
+      },
+      {
+        "agents": 10000,
+        "books": 200,
+        "commands": 100800,
+        "seconds": 25.975,
+        "cmdPerSec": 3881,
+        "ticksPerSec": 30.0,
+        "cpuPercent": 99.8,
+        "peakMiB": 375.0
+      }
+    ],
+    "browser": {
+      "browser": "159.0.8154.113",
+      "openMs": 889.6437910000001,
+      "Candles": {
+        "sweepMs": 1003.847959,
+        "taskMs": 212.172,
+        "nodes": 267
+      },
+      "Heatmap": {
+        "sweepMs": 996.2216250000001,
+        "taskMs": 231.67999999999995,
+        "nodes": 1948
+      },
+      "playback": {
+        "fps": 60.08555117255388,
+        "frames": 361,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 16.799999999999272,
+        "missedIntervals": 0,
+        "clock": "09:41:04"
+      },
+      "heapMiB": 8.375541687011719,
+      "stepToSocketMs": {
+        "median": 1.7000000029802322,
+        "p95": 3
+      }
+    }
+  },
+  "repeatForks": [
+    "Fork at 659 through close · n=15 · median 55.25 ms · p95 56.04 ms",
+    "Fork at 659 through close · n=15 · median 55.03 ms · p95 55.56 ms",
+    "Fork at 659 through close · n=15 · median 55.33 ms · p95 67.61 ms"
+  ]
+}
