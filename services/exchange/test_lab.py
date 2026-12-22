@@ -62,3 +62,49 @@ def test_rejection_is_disposable(fault, field):
     cmd = fixture["commands"][2]
     assert client.post("/api/commands", json=dict(cmd, fault=fault)).status_code == 422
     assert client.post("/api/commands", json=cmd).json()["shares"] == 10
+
+
+def test_archived_diagnostic_matches_current_verified_inputs(monkeypatch, tmp_path):
+    from verification.rattle import evidence
+    from verification.rattle.verify import expected_rejection
+
+    monkeypatch.setattr(evidence, "OUTPUT", tmp_path)
+    report = evidence.read("rattle", evidence.ARCHIVE)
+    assert report["sourceDigest"] == evidence.digest("rattle")
+    assert report["assumptions"] == evidence.ASSUMPTIONS
+    assert all(t["outcome"] == "Passed" for t in report["targets"].values())
+    shown = experiment("shares")["proof"]
+    mutation = shown["details"]["mutation"]
+    assert shown["origin"] == "Archived"
+    assert mutation["diagnostic"] == report["targets"]["mutation"]["diagnostic"]
+    assert expected_rejection(1, mutation["diagnostic"])
+    assert mutation["result"] == "Counterexample"
+    monkeypatch.setattr(evidence, "digest", lambda kind: "changed")
+    assert (
+        experiment("shares")["proof"]["details"]["mutation"]["result"]
+        == "Stale evidence"
+    )
+    monkeypatch.setattr(evidence, "ARCHIVE", tmp_path)
+    assert experiment("shares")["proof"]["details"] == {}
+
+
+@pytest.mark.parametrize(
+    "text,classification",
+    [
+        ("Timeout", "Timeout"),
+        ("goal returns-clause", "Unresolved obligation"),
+        ("syntax error", "Verification failure"),
+    ],
+)
+def test_verification_failure_is_not_a_counterexample(
+    monkeypatch, tmp_path, text, classification
+):
+    from verification.rattle import evidence
+
+    monkeypatch.setattr(evidence, "OUTPUT", tmp_path)
+    report = evidence.report("rattle")
+    report["targets"]["program"].update(outcome="Failed", diagnostic=text)
+    evidence.save(report)
+    assert (
+        experiment("shares")["proof"]["details"]["program"]["result"] == classification
+    )

@@ -91,7 +91,7 @@ def stream(work, restore_parent=False, parent=None):
         except (ValueError, ValidationError) as exc:
             return {"error": str(exc)[:300]}
         except Exception:
-            logging.exception("Recording failed")
+            logging.getLogger(__name__).exception("Recording failed")
             return {
                 "error": "Could not validate recording. Existing sessions are unchanged."
             }

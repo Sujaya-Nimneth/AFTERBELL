@@ -142,22 +142,22 @@ def inspect_candidate(candidate, delta):
 def display(state):
     # snapshot() correctly refuses negative balances. Serialize those separately.
     balances = list(state.accounts.values())
-    return dict(
-        sequence=state.sequence,
-        commands=[c.model_dump() for c in state.commands],
-        accounts={k: vars(v) for k, v in state.accounts.items()},
-        orders={
+    return {
+        "sequence": state.sequence,
+        "commands": [c.model_dump() for c in state.commands],
+        "accounts": {k: vars(v) for k, v in state.accounts.items()},
+        "orders": {
             key: {
                 **o.limit.model_dump(),
                 **{k: v for k, v in vars(o).items() if k != "limit"},
             }
             for key, o in state.orders.items()
         },
-        fills=state.fills,
-        ledger=state.ledger,
-        shares=sum(b.freeShares + b.heldShares for b in balances),
-        cash=sum(b.freeCash + b.heldCash for b in balances),
-    )
+        "fills": state.fills,
+        "ledger": state.ledger,
+        "shares": sum(b.freeShares + b.heldShares for b in balances),
+        "cash": sum(b.freeCash + b.heldCash for b in balances),
+    }
 
 
 def proof():
@@ -188,9 +188,11 @@ def proof():
             )
         else:
             result = outcome
-        details[name] = dict(
-            result=result, diagnostic=diagnostic, obligation=target.get("obligation")
-        )
+        details[name] = {
+            "result": result,
+            "diagnostic": diagnostic,
+            "obligation": target.get("obligation"),
+        }
     return dict(
         **summary,
         details=details,
@@ -202,7 +204,7 @@ def proof():
 @router.get("/api/lab/{fault}")
 def experiment(fault: Fault):
     correct = initial()
-    frames = [dict(left=snapshot(correct), right=snapshot(correct))]
+    frames = [{"left": snapshot(correct), "right": snapshot(correct)}]
     trigger = "c4" if fault == "release" else "c3"
     rejected = None
     for cmd in sequence(fault):
@@ -212,16 +214,18 @@ def experiment(fault: Fault):
             bad, delta = propose(deepcopy(before), cmd, fault)
             errors = inspect_candidate(bad, delta)
             rejected = display(bad) if fault == "negative" else snapshot(bad)
-        frames.append(dict(left=snapshot(correct), right=rejected or snapshot(correct)))
+        frames.append(
+            {"left": snapshot(correct), "right": rejected or snapshot(correct)}
+        )
     first = next(i for i, pair in enumerate(frames) if pair["left"] != pair["right"])
     rule, target, function, equation = RULES[fault]
-    return dict(
-        frames=frames,
-        first=first,
-        errors=errors,
-        rule=rule,
-        target=target,
-        function=function,
-        equation=equation,
-        proof=proof(),
-    )
+    return {
+        "frames": frames,
+        "first": first,
+        "errors": errors,
+        "rule": rule,
+        "target": target,
+        "function": function,
+        "equation": equation,
+        "proof": proof(),
+    }
