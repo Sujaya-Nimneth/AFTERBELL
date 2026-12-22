@@ -1,109 +1,55 @@
-# AFTERBELL · Phase 7 paused by request · 2026-12-22
+# AFTERBELL · Phase 7 release candidate · 2026-12-22
 
-Resume Phase 7 only. Read the local master brief, original Phase 7 request and
-handoff below. The Phase 6 stop instruction below is historical. The user
-authorized Phase 7 including PR and conditional merge, then paused for quota.
-No push, PR, merge, deployment or release yet. Both branches started clean
-at 8ce02f8 after fetch and fast-forward checks. Work on testing-main.
+Local audit, implementation, evidence and portfolio preparation are in place.
+The M2 demo and the Linux kernel gates passed independently. The authoritative
+merge status and hosted check results are on the testing-main → main pull
+request. Verify that record before declaring the workflow complete. Keep
+testing-main. No release, deployment, license or PARALLAX integration was
+authorized. The local master brief is intentionally ignored by Git.
 
-**Check Colab first.** User explicitly approved existing High RAM CPU allowance
-and asked to leave it running while paused. No purchases. Chrome's AFTERBELL
-Rattle preflight notebook ran the host and inventory cells on a new x86-64
-AVX2 CPU backend with 8 CPUs, 50.99 GiB RAM and 225 GiB free. No prior tools
-or source there. Phase 7 cell 2 started private setup in /content/p7 (upstream,
-bin/bazel, uvpkg/bin/uv, setup.log) and files.upload of the local compiler
-listed below. Last observed at 22%. Check for 'P7 compiler ready' and verify
-setup before continuing. No Phase 7 source transfer or Linux verification
-yet. Runtime may expire. Do not run the entire historical notebook. Transfer
-the reviewed Git archive, check revision, archive SHA and evidence.digest,
-run locked setup, preflight, proof, smoke and Linux tests. Retrieve evidence
-and disconnect after completion if no unrelated work. Never count old output.
-Changing engine, API or other digest inputs requires fresh Linux evidence.
+## Work from here
 
-**Baseline only.** Disposable clone /tmp/afterbell7.1BAm8Y/base, local servers
-stopped. Saved logs in ignored .tools/phase7. M2 16 GiB, Python 3.13.5,
-Node 24.13.1. Frozen make setup, test (210 passed and TypeScript), build,
-all four production browser suites passed. pnpm audit and pip-audit reported
-no known vulnerabilities. make benchmark 32 agents 4271 cmd/s, p50/p95
-221/364 µs. Replay seek 12.50/22.58 ms. cProfile on benchmark.py 32 showed
-1.646 s in reconcile out of 2.202 s. Keep full invariant coverage.
-New benchmark_release.py and tests/render.mjs measured the unmodified base.
-Use extra-base for the corrected microbenchmark (first release-base line had
-a units error), remaining release-base lines for population. 100/1000/10000
-are independent 50-agent markets, never one book. Extended 1800s recording
-uses benchmark-only horizon and slower maker refresh. render-base recorded
-60.1 rAF/s and 101.9 ms median step to socket. No optimizations yet.
+- Read [the audit](docs/VALIDATION.md), [release notes](docs/RELEASE.md),
+  [architecture](docs/ARCHITECTURE.md) and [reproduction](docs/REPRODUCE.md).
+  Start with `git status -sb`, fetch and inspect both branch tips. Keep
+  credentials, recording data, compiler binaries and caches out of Git.
+- Mac with Python 3.13 and Node 24, from root, run `make setup`, then
+  `make dev` or `make build && make start`. Open http://127.0.0.1:3000.
+  The backend uses port 8000. Stop the process pair with Ctrl+C.
+- Checks are `make lint test stress build`, optional `make portable-kernel`
+  with Rust, and `make browser-test` from another terminal against an idle
+  pair. Suites replace shared test markets. Run `node tests/demo.mjs` with
+  the Playwright encoder installed. [README](README.md) has the timed script.
+- Baseline `8ce02f8` passed 210 tests. Release checkout passed 222 tests,
+  strict TypeScript, formatting, production build, all four Chrome suites
+  and 68 complete market sessions. Tested 1440×900, 1280×800, 1470×956 and
+  390×844. The video is local at `test-results/afterbell-demo.webm`.
+  Dependency audits and redacted history scan found no issues.
+- A fill analytics interruption used to leave partial state. Rollback now
+  covers ledger, analytics, events, receipts and breaker state. Stream
+  notifications replace polling. Captures check the live identity. The
+  512 MiB archive cap, atomic publication, file checks and decompression
+  limits protect normal local use. See [replay and lab](docs/REPLAY.md).
+- [Measurements](docs/BENCHMARKS.md) on the M2 with 16 GiB gave 4,271 →
+  5,624 commands/s at 32 agents, 60.1 fps and 33.39 ms p95 seek for the
+  benchmark-only 30-minute recording. A fork p95 outlier needs a larger
+  sample. 63 agents plus visitor is the single-book ceiling. The larger
+  populations used independent markets.
+- AnTT passed 20 declarations with zero holes. The mutation failed as
+  intended. Apple Silicon cannot run the Linux Rattle verifier. Colab
+  verified `e05b6a8` with the existing trusted compiler and repeated Linux
+  tests on `b365f52` at the same digest. Positive build, buyer-credit
+  counterexample, 12,800 differential commands and three-mode HTTP smoke
+  passed. Linux regression passed 222 tests. Reports and logs are in
+  [docs/evidence](docs/evidence). The High RAM runtime was disconnected.
+  Private backup and compiler remain under ignored .tools/phase7/linux and
+  .tools/phase3 on the original Mac. Never assume another host has them.
+- [Proof boundaries](docs/PROOFS.md) apply to P1–P4 only. Any changed
+  verification input requires a fresh report. Use the pinned toolchain
+  and recompute both digests. An unverified, stale or failed report cannot
+  enable the kernel. The manual trusted runner is separate from portable CI.
 
-Continue the audit and fixes. Review atomicity if analytics fails after book
-assignment, mutation gate specificity, browser origin and request limits,
-archive corruption/decompression and disk limits, terminal table windowing,
-chart hover work and websocket polling. Complete all Phase 7 validation,
-CI, portfolio captures, documentation, evidence, final handoff and Git gates.
-No Phase 7 acceptance claim.
-
----
-
-# AFTERBELL · Phase 6 · 2026-12-22
-
-Phase 6 implemented. Stop here until the user explicitly approves Phase 7.
-The checked push and merge authorization covers Phase 6 only. Preserve
-testing-main. The local master brief remains intentionally ignored by Git.
-
-## Run and inspect
-
-- Run `make setup`, then `make dev` at the root. Open http://127.0.0.1:3000/
-  for the terminal. FastAPI listens on 127.0.0.1 port 8000. Ctrl+C stops both.
-- The first screen loads a Python reference recording of seed 941 at
-  09:40:59 without changing the shared market. Choose **Guided demo**,
-  **First halt**, then **View ledger**. Trade t181 at #757 transfers 16
-  shares at $92.89 for $1,486.24. Book #759 is the complete command,
-  including the release. **Reopen** jumps to 09:42. See [the guide](docs/REPLAY.md).
-- Candles use real simulated fills. The heatmap shows distinct observed
-  prices on equally spaced rows. Replay samples five-second books and the
-  cursor. Live samples start on connection and may have gaps. Inspecting
-  live history captures a reference recording. The original clock can
-  continue. Fork orders enter at complete ticks. Existing one-intervention
-  and 128-added-command limits still apply.
-- **Go live** opens the shared market. The menu links to /shock for scenario
-  editing, /ten for Ten shares and engine settings, and /replay for
-  recordings and comparisons. **Break the Exchange** explains the isolated
-  experiments before navigation. In /lab, step to c3 for B's 3 vs 7 credit
-  and 10 vs 14 shares. In /replay compare without halt for the #753
-  divergence and 852 vs 857 volume. This is a fictional model.
-
-## Evidence
-
-- Frozen setup and the original Phase 5 suite passed before implementation.
-  Final `make test` passed twice, 210 Python tests plus strict TypeScript.
-  `make build`, Ruff checks and formatting, Prettier and Git whitespace
-  passed. Initial Ruff findings were fixed. An injected faulty response
-  intermittently failed at transport before the expected field assertion.
-  Added a readiness byte to the test fixture only. The unchanged 500 ms
-  deadline and all 28 adapter tests passed five consecutive runs.
-- In an idle session run `make smoke market-smoke replay-smoke terminal-smoke`.
-  These reset markets. All four suites passed in development and production
-  Chrome. The terminal suite checks reduced motion, keyboard and chart
-  selection, both ledger postings, replay, forks, live orders, validation,
-  empty book, socket loss and recovery, and both experiments. Reviewed
-  1440×900, 1280×800 and 390×844 renders. Fixed the mobile filter overlap
-  and added an assertion. Local PNGs are in ignored test-results/terminal-*.png.
-- `make benchmark` and `make replay-benchmark` passed on the 16 GiB M2.
-  Median seek and inspection 14.09 ms, fork through close 68.34 ms on
-  the existing 780-second fixture. These are engine measurements.
-- `make antt` initially stopped on untracked Finder metadata. Preserved
-  those files in ignored .tools/finder-backup-phase6 and verified the pinned
-  checkout was clean. All 20 declarations passed with zero holes and the
-  mutation was detected. `make portable-kernel` matched the full archived
-  differential result including 12,800 commands and 844 shock events.
-  Rust tests are conventional evidence.
-- On this arm64 Mac `make rattle-preflight` and `make rattle-verify` exit 2.
-  No fresh Linux proofs or Rattle-backed smoke run. The [archived Linux
-  report](docs/evidence/rattle.json) matches unchanged digest 163c682e9f9a.
-  Only bounded P1–P4 are covered. The simulation, replay and UI remain
-  outside the proof. On a compatible trusted host follow the [pinned
-  instructions](verification/rattle/README.md) and run
-  `make rattle-preflight && make rattle-verify && make rattle-smoke`.
-
-After explicit approval only, read AFTERBELL_BUILD_PROMPT.md and this file
-in full, verify the Phase 6 merge and start Phase 7 with the clean-install
-audit from the master brief.
+No unresolved positive kernel obligation was observed. The main remaining
+engineering questions are fork tail latency, longer single-book sessions and
+extending the pairwise proof to book selection. Stop at this phase unless
+the owner explicitly approves new work.
