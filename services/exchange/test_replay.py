@@ -176,3 +176,16 @@ def test_default_counterfactual(base):
             s.book.accounts["institution-1"].freeShares,
         ) == expected
         assert data["totals"] == (170000000, 12800)
+
+
+def test_historical_depth_matches_committed_books(base):
+    for run in (base, base.branch(Fork(tick=659, change="halt off"))):
+        columns = run.depth_history()
+        assert [c["tick"] for c in columns] == list(range(0, 781, 5))
+        for tick in (0, 325, 655, 660, 690, 720, 780):
+            frame = run.seek(tick).snapshot()
+            assert columns[tick // 5] == {k: frame[k] for k in ("tick", "bids", "asks")}
+    broken = Recording.record(Recipe())
+    broken.events[-1]["kind"] = "invalid"
+    with pytest.raises(ValueError, match="diverged"):
+        broken.depth_history()
