@@ -106,3 +106,43 @@ def test_import_limits_and_duplicate_fields():
         client.post("/api/replay", json={"source": "crash", "interval": 1}).status_code
         == 422
     )
+
+
+def test_cache_does_not_hide_corruption_or_overwrite_it(tmp_path):
+    store = Library(tmp_path)
+    run = Recording.record(Recipe())
+    key = store.save(run)
+    path = tmp_path / (key + ".json")
+    path.write_bytes(b"damaged")
+    with pytest.raises(ValueError, match="corrupt"):
+        store.get(key)
+    with pytest.raises(ValueError, match="damaged"):
+        store.save(run)
+    assert path.read_bytes() == b"damaged"
+    path.unlink()
+    path.symlink_to(tmp_path / "missing")
+    with pytest.raises(ValueError):
+        store.save(run)
+    assert not store.catalog()
+
+
+def test_library_quota_and_interrupted_publication(tmp_path, monkeypatch):
+    import archive
+
+    store = Library(tmp_path)
+    run = Recording.record(Recipe())
+    with monkeypatch.context() as m:
+        m.setattr(archive, "LIBRARY_LIMIT", 1)
+        with pytest.raises(ValueError, match="library full"):
+            store.save(run)
+
+    def interrupt(*_):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(archive.os, "link", interrupt)
+        with pytest.raises(OSError, match="disk full"):
+            store.save(run)
+    assert not list(tmp_path.iterdir())
+    key = store.save(run)
+    assert store.save(run) == key and Library(tmp_path).get(key).log == run.log

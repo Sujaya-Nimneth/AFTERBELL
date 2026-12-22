@@ -44,3 +44,18 @@ def test_wall_clock_and_presentation_are_excluded():
     assert state_hash(s) == expected
     s.agents["noise-1"].random.random()
     assert state_hash(s) != expected
+
+
+def test_decompression_limits_and_trailing_data():
+    import zlib
+
+    s = Session(Scenario())
+    point = Checkpoint.capture(s)
+    for raw in (
+        b"broken",
+        point.data[:-1],
+        point.data + b"extra",
+        zlib.compress(b" " * (2**21 + 1)),
+    ):
+        with pytest.raises(ValueError):
+            replace(point, data=raw).restore(journal(s))
