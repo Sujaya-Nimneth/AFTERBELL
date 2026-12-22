@@ -40,6 +40,15 @@ try {
   await page.getByRole("link", { name: /09:41 Shock/ }).click();
   await see("Connected");
   assert.ok(connections >= 3);
+  await page.getByText("How the agents trade").click();
+  await see("maker × 4");
+  await page.getByText("How the agents trade").click();
+  await page.getByLabel("Limit $").fill("1.001");
+  await button("Place limit").click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /two decimals/ })
+    .waitFor();
   await page.getByLabel("Limit $").fill("1.00");
   await button("Place limit").click();
   await button("Cancel buy 1 @ $1.00").click();
@@ -75,7 +84,9 @@ try {
     await page.locator(".flow").innerText(),
     /maker-1 withdrew 22 bid shares/,
   );
-  await page.screenshot({ path: "test-results/shock.png" });
+  await page.getByText("How the agents trade").click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "test-results/shock.png", fullPage: true });
   await page.reload();
   await see("Connected");
   await button("Trigger · t181").click();
