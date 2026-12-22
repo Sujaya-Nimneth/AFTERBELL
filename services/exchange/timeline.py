@@ -23,6 +23,7 @@ workers = BoundedSemaphore(2)
 class Build(Strict):
     source: Literal["crash", "live", "fork"]
     interval: int = Field(default=60, ge=15, le=390)
+    sessionId: str | None = Field(default=None, min_length=1, max_length=64)
     baseline: str = ""
     fork: Fork | None = None
     orders: list[Input] = Field(default=[], max_length=128)
@@ -36,6 +37,10 @@ def build(cmd, progress):
     if cmd.source == "crash":
         return Recording.record(Recipe(interval=cmd.interval), progress)
     with market.lock:
+        if cmd.sessionId is not None and cmd.sessionId != market.identity["sessionId"]:
+            raise ValueError(
+                "Session replaced. Reload the live market before rewinding."
+            )
         s = market.session
         if market.mode != "reference" or s.frozen:
             raise ValueError("Only healthy Python reference markets can be recorded")

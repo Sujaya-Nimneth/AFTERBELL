@@ -146,3 +146,14 @@ def test_library_quota_and_interrupted_publication(tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())
     key = store.save(run)
     assert store.save(run) == key and Library(tmp_path).get(key).log == run.log
+
+
+def test_rewind_rejects_replaced_live_market(tmp_path, monkeypatch):
+    monkeypatch.setattr(timeline, "library", Library(tmp_path))
+    client = TestClient(app)
+    old = client.post("/api/market", json={}).json()["sessionId"]
+    current = client.post("/api/market", json={}).json()
+    result = last(client.post("/api/replay", json={"source": "live", "sessionId": old}))
+    assert "Session replaced" in result["error"]
+    assert timeline.library.recent() == []
+    assert client.get("/api/market").json() == current

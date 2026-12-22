@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from api import fixture
 from desktop import app
@@ -108,3 +110,21 @@ def test_verification_failure_is_not_a_counterexample(
     assert (
         experiment("shares")["proof"]["details"]["program"]["result"] == classification
     )
+
+
+def test_repeated_faults_leave_autonomous_market_on_its_original_path():
+    from agents import Scenario
+    from simulation import Session
+    from test_simulation import run
+
+    start = client.post("/api/market", json={}).json()
+    path = "/api/market/" + start["sessionId"] + "/control"
+    for _ in range(3):
+        for fault in RULES:
+            before = client.get("/api/market").json()
+            assert client.get("/api/lab/" + fault).json()["errors"]
+            assert client.get("/api/market").json() == before
+            client.post(path, json={"action": "step"}).raise_for_status()
+    after = client.get("/api/market").json()
+    expected = run(Session(Scenario()), 3 * len(RULES)).snapshot()
+    assert {k: after[k] for k in expected} == json.loads(json.dumps(expected))

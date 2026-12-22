@@ -190,7 +190,7 @@ export function useSession() {
         fail("Replay requires a healthy Python reference session.");
         return;
       }
-      return build({ source: "live" }, dest);
+      return build({ source: "live", sessionId: live.sessionId }, dest);
     }
     play(false);
     track(dest);
