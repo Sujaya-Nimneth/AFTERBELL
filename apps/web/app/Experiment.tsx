@@ -8,7 +8,9 @@ export default function Experiment({
     <>
       <header>
         <nav className="shell top research-nav">
-          <a className="brand" aria-label="AFTERBELL terminal" href="/">AFTERBELL</a>
+          <a className="brand" aria-label="AFTERBELL terminal" href="/">
+            AFTERBELL
+          </a>
           <span className="sim">Simulation</span>
           <a href="/ten">Ten shares</a>
           <a href="/shock">Live market</a>

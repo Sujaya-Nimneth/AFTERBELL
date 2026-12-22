@@ -516,7 +516,9 @@ export default function Shock() {
     <>
       <header>
         <div className="shell top">
-          <a className="brand" aria-label="AFTERBELL terminal" href="/">AFTERBELL</a>
+          <a className="brand" aria-label="AFTERBELL terminal" href="/">
+            AFTERBELL
+          </a>
           <span className="sim">Simulation</span>
           <a href="/ten" className="switch-scenario">
             ← Ten shares

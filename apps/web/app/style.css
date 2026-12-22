@@ -1087,4 +1087,7 @@ dialog .provenance {
     row-gap: 8px;
   }
 }
-a.brand {color: var(--ink); text-decoration: none;}
+a.brand {
+  color: var(--ink);
+  text-decoration: none;
+}
