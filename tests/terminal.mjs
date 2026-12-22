@@ -66,6 +66,16 @@ try {
   await see("09:40:59");
   await page.getByRole("img", { name: /Open .* High .* Volume/ }).waitFor();
   await shot("terminal-1440");
+  const tape = page
+    .getByRole("table", { name: "Trade tape" })
+    .locator("tbody tr");
+  assert.equal(await tape.count(), 64);
+  const top = await tape.first().innerText();
+  await click("Older");
+  assert.notEqual(await tape.first().innerText(), top);
+  await click("Newer");
+  assert.equal(await tape.first().innerText(), top);
+  await page.mouse.click(3, 3);
   await page.keyboard.press("Space");
   await see("Halted");
   await page.keyboard.press("Space");
@@ -165,6 +175,8 @@ try {
   await click("Candles");
   await click("Replay shock");
   await see("09:40:59");
+  await page.setViewportSize({ width: 1470, height: 956 });
+  await shot("terminal-1470");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("terminal-mobile");
   for (const tab of ["Book", "Trade", "Audit"]) {

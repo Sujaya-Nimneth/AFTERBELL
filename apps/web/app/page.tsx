@@ -340,13 +340,14 @@ export default function Terminal() {
             <small>{time(0)}</small>
             <div className="spacer" />
             {fork && (
-              <button onClick={() => d.go(fork.tick)}>
+              <button disabled={locked} onClick={() => d.go(fork.tick)}>
                 <GitFork />
                 Fork
               </button>
             )}
             {shock && (
               <button
+                disabled={locked}
                 onClick={() => {
                   d.select(shock);
                   panel("Trade");
@@ -357,13 +358,13 @@ export default function Terminal() {
               </button>
             )}
             {trigger && (
-              <button onClick={() => choose(trigger)}>
+              <button disabled={locked} onClick={() => choose(trigger)}>
                 <i className="offline" />
                 First halt
               </button>
             )}
             {reopen && (
-              <button onClick={() => d.select(reopen)}>
+              <button disabled={locked} onClick={() => d.select(reopen)}>
                 <i />
                 Reopen
               </button>

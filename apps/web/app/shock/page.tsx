@@ -138,6 +138,8 @@ function describe(e: Row) {
   if (e.kind === "cancel")
     return `${e.owner} withdrew ${e.cancelled} ${e.sideOfOrder === "buy" ? "bid" : "ask"} shares · ${e.order}`;
   if (e.kind === "release") return `${e.order} released · ${e.reason}`;
+  if (e.kind === "rejected")
+    return (e.order ?? e.commandId) + " rejected · " + e.code;
   if (e.limitCents)
     return `${e.owner} · ${e.side} ${e.qty} @ ${dollars(e.limitCents)} · ${e.order}`;
   return e.kind;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { kernelInfo, KernelInfo } from "../market";
 import { Frame, request, useFeed } from "../shock/feed";
 import { Entry, load, record, Run, View } from "../replay/recording";
@@ -28,7 +28,10 @@ export function useSession() {
   const events: Entry[] = run?.events ?? live?.events ?? [];
   const event = isLive ? 0 : (history?.event ?? 0);
   const cursor = event || s?.sequence || 0;
-  const visible = events.slice(0, s?.sequence ?? 0);
+  const visible = useMemo(
+    () => events.slice(0, s?.sequence ?? 0),
+    [events, s?.sequence],
+  );
   const playingNow = isLive ? !!live?.running : playing;
   const stop = () => {
     play(false);

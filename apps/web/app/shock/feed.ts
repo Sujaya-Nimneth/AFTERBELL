@@ -20,6 +20,7 @@ type Envelope = {
 };
 export type Row = Envelope & {
   kind: string;
+  code?: string;
   commandId: string | null;
   order?: string;
   owner?: string;
@@ -122,13 +123,28 @@ export function useFeed() {
         socket.onclose = retry;
         socket.onmessage = ({ data }) => {
           if (!active) return;
-          const f: Frame = JSON.parse(data);
+          let f: Frame;
+          try {
+            f = JSON.parse(data);
+          } catch {
+            socket.close();
+            return;
+          }
           const same = (r: Envelope) =>
+            !!r &&
             r.sessionId === s.sessionId &&
             r.schemaVersion === 1 &&
             r.branchId === s.branchId;
           if (
             !same(f) ||
+            !Array.isArray(f.events) ||
+            !Number.isSafeInteger(f.tick) ||
+            f.tick < s.tick ||
+            !Array.isArray(f.ranks) ||
+            !Array.isArray(f.bars) ||
+            !Array.isArray(f.bids) ||
+            !Array.isArray(f.asks) ||
+            !Array.isArray(f.visitorOrders) ||
             f.sequence !== s.sequence + f.events.length ||
             f.events.some(
               (r, i) => !same(r) || r.sequence !== s.sequence + i + 1,
