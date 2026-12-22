@@ -140,6 +140,7 @@ export function Comparison({ a, b }: { a: View; b?: View }) {
     <>
       <div className="overflow">
         <table aria-label="Comparison">
+          <caption>HBR · {time(a.tick)}</caption>
           <thead>
             <tr>
               <th>HBR</th>
@@ -157,7 +158,9 @@ export function Comparison({ a, b }: { a: View; b?: View }) {
                       {i ? "Alternative" : "Baseline"}
                     </td>
                     {metrics.map(([name, get]) => (
-                      <td key={name}>{get(s)}</td>
+                      <td key={name} data-label={name}>
+                        {get(s)}
+                      </td>
                     ))}
                   </tr>
                 ),

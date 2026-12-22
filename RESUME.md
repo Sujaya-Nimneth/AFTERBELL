@@ -1,78 +1,64 @@
-# AFTERBELL · Phase 5 · 2026-12-22
+# AFTERBELL · Phase 6 · 2026-12-22
 
-Phase 5 implemented and validated locally. Stop until the user explicitly
-approves Phase 6. Recommended Astra **High**, then **Medium** for polish.
-Read AFTERBELL_BUILD_PROMPT.md and this file in full. The master brief is
-local and intentionally ignored by Git. Check the Phase 5 PR and remote
-branches before continuing. The user's checked push and merge exception
-is for Phase 5 only. Keep testing-main.
+Phase 6 implemented. Stop here until the user explicitly approves Phase 7.
+The checked push and merge authorization covers Phase 6 only. Preserve
+testing-main. The local master brief remains intentionally ignored by Git.
 
-## Run and demonstrate
+## Run and inspect
 
-- From the repository root run `make setup`, then `make dev`. Open
-  http://127.0.0.1:3000. FastAPI listens on 127.0.0.1 port 8000. Ctrl+C
-  stops both. Ten shares at / and the live market at /shock are independent.
-- At http://127.0.0.1:3000/lab choose **Step** from c2 or **Jump to
-  first divergence**. Both sides fill 7 then 3 at $100. B receives 3
-  versus 7 on t2. Total shares are 10 versus 14, both cash totals $2,000.
-  b1 holds $404 for four remaining shares. Inspect **Why did this fail?**
-  and expand the mutation evidence. Correct c4 releases $404. The rejected
-  candidate stays frozen. Five other named faults are available.
-- At http://127.0.0.1:3000/replay start at tick 659, use **Shock** and
-  **Next event**, then **Trigger · t181** and **Reopen**. The 32-agent
-  seed 941 market withdraws 73 bid shares. At 09:41 the 80-share program
-  slice sells 64. Event 757 trades 16 at $92.89. The 7% halt lasts 60
-  seconds and releases 16 shares. **Compare without halt** forks at
-  09:40:59. The first differing receipt is #753, bot444. With and without
-  the halt the lows are both $91.40, closes $96.97 and $97.81, volumes
-  852 and 857, trade counts 208 and 215. One fictional run has no policy
-  implication. See [the full guide](docs/REPLAY.md) for orders, intervention
-  timing, accounting, API and storage limits.
+- Run `make setup`, then `make dev` at the root. Open http://127.0.0.1:3000/
+  for the terminal. FastAPI listens on 127.0.0.1 port 8000. Ctrl+C stops both.
+- The first screen loads a Python reference recording of seed 941 at
+  09:40:59 without changing the shared market. Choose **Guided demo**,
+  **First halt**, then **View ledger**. Trade t181 at #757 transfers 16
+  shares at $92.89 for $1,486.24. Book #759 is the complete command,
+  including the release. **Reopen** jumps to 09:42. See [the guide](docs/REPLAY.md).
+- Candles use real simulated fills. The heatmap shows distinct observed
+  prices on equally spaced rows. Replay samples five-second books and the
+  cursor. Live samples start on connection and may have gaps. Inspecting
+  live history captures a reference recording. The original clock can
+  continue. Fork orders enter at complete ticks. Existing one-intervention
+  and 128-added-command limits still apply.
+- **Go live** opens the shared market. The menu links to /shock for scenario
+  editing, /ten for Ten shares and engine settings, and /replay for
+  recordings and comparisons. **Break the Exchange** explains the isolated
+  experiments before navigation. In /lab, step to c3 for B's 3 vs 7 credit
+  and 10 vs 14 shares. In /replay compare without halt for the #753
+  divergence and 852 vs 857 volume. This is a fictional model.
 
-## Architecture
+## Evidence
 
-dev.py starts desktop:app, which composes the existing api:app with lab.py
-and timeline.py. The verified engine, Rattle sources, simulation, assumptions
-and evidence inputs are unchanged. replay.py reuses Session, restores complete
-ticks and regenerates private decisions with scheduled visitor commands.
-The event inspector shows atomic command results, even within a sweep.
-checkpoint.py stores versioned, hashed state with shared MT19937 words.
-archive.py writes immutable local .afterbell/v1 files. Imports re-execute
-bounded JSON journals and verify canonical hashes before saving. The four-run
-cache and recent list of 40 do not remove older files. The UI is in
-apps/web/app/lab and replay. Replay supports Python reference sessions,
-one intervention per alternative and up to 128 additional visitor commands.
-Live capture continues to the 780-second close assuming no new visitor input.
-
-## Evidence and checks
-
-- Frozen setup, `make test` (209 Python tests and strict TypeScript),
-  `make build`, Ruff, Prettier and Git whitespace checks passed. With the
-  app running in an idle session, `make smoke`, `make market-smoke` and
-  `make replay-smoke` passed in development and production Chrome. The
-  first two reset live markets. The third writes ignored test-results PNGs.
-  Initial label and icon checks were fixed and rerun.
-- A separate sweep matched all 781 state hashes and snapshots, then
-  inspected 844 event boundaries. Default final SHA-256
-  `f8493ea9913eb6acb96aeea3dd1e79876c5cc51f796d2616c0ff667d1f212b2b`.
-  A three-cent visitor bid in the no-halt regression actually fills at
-  tick 660. The later cancellation correctly returns CLOSED_ORDER.
+- Frozen setup and the original Phase 5 suite passed before implementation.
+  Final `make test` passed twice, 210 Python tests plus strict TypeScript.
+  `make build`, Ruff checks and formatting, Prettier and Git whitespace
+  passed. Initial Ruff findings were fixed. An injected faulty response
+  intermittently failed at transport before the expected field assertion.
+  Added a readiness byte to the test fixture only. The unchanged 500 ms
+  deadline and all 28 adapter tests passed five consecutive runs.
+- In an idle session run `make smoke market-smoke replay-smoke terminal-smoke`.
+  These reset markets. All four suites passed in development and production
+  Chrome. The terminal suite checks reduced motion, keyboard and chart
+  selection, both ledger postings, replay, forks, live orders, validation,
+  empty book, socket loss and recovery, and both experiments. Reviewed
+  1440×900, 1280×800 and 390×844 renders. Fixed the mobile filter overlap
+  and added an assertion. Local PNGs are in ignored test-results/terminal-*.png.
 - `make benchmark` and `make replay-benchmark` passed on the 16 GiB M2.
-  Median seek and inspection 13.02 ms, fork through close 65.54 ms,
-  6,811 events/s, 43.7 MiB peak benchmark RSS. [Measurements](docs/BENCHMARKS.md).
-- `make antt` passed 20 declarations with zero holes and detected the
-  requested-credit mutation. `make portable-kernel` matched the complete
-  archived Linux differential result, including 12,800 commands and the
-  844-event shock. Rust is conventional evidence. Mac `make rattle-preflight`
-  and `make rattle-verify` exit 2 as expected on arm64. No fresh Linux run.
-  The reviewed [report](docs/evidence/rattle.json) matches the unchanged
-  input digest 163c682e9f9a. Retained compiler and binary hashes, the named
-  counterexample and three-mode HTTP log were checked. Only bounded P1–P4
-  are covered. Replay and Python ledger application are outside that proof.
-  If inputs change, use the [pinned Linux setup](verification/rattle/README.md)
-  and `make rattle-preflight && make rattle-verify && make rattle-smoke`.
-  The previous Colab runtime was released. Keep private caches out of Git.
+  Median seek and inspection 14.09 ms, fork through close 68.34 ms on
+  the existing 780-second fixture. These are engine measurements.
+- `make antt` initially stopped on untracked Finder metadata. Preserved
+  those files in ignored .tools/finder-backup-phase6 and verified the pinned
+  checkout was clean. All 20 declarations passed with zero holes and the
+  mutation was detected. `make portable-kernel` matched the full archived
+  differential result including 12,800 commands and 844 shock events.
+  Rust tests are conventional evidence.
+- On this arm64 Mac `make rattle-preflight` and `make rattle-verify` exit 2.
+  No fresh Linux proofs or Rattle-backed smoke run. The [archived Linux
+  report](docs/evidence/rattle.json) matches unchanged digest 163c682e9f9a.
+  Only bounded P1–P4 are covered. The simulation, replay and UI remain
+  outside the proof. On a compatible trusted host follow the [pinned
+  instructions](verification/rattle/README.md) and run
+  `make rattle-preflight && make rattle-verify && make rattle-smoke`.
 
-After approval only, start Phase 6 by checking the Phase 5 gate, then
-integrate the market-first terminal and forensic replay at the specified
-desktop and mobile widths. Preserve the independent Python and Linux claims.
+After explicit approval only, read AFTERBELL_BUILD_PROMPT.md and this file
+in full, verify the Phase 6 merge and start Phase 7 with the clean-install
+audit from the master brief.

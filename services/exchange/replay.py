@@ -161,7 +161,9 @@ class Playback(Session):
         return result
 
 
-def advance(recipe, point, log, end, *, cursor=0, save=None, progress=None):
+def advance(
+    recipe, point, log, end, *, cursor=0, save=None, progress=None, observe=None
+):
     """Only external commands are resubmitted. The agents regenerate their own orders."""
     pool = {v: v for _, v in point.streams} if point else {}
     actions = {}
@@ -190,6 +192,8 @@ def advance(recipe, point, log, end, *, cursor=0, save=None, progress=None):
                     s.submit(command)
                 if save is not None and (s.tick % recipe.interval == 0 or s.complete):
                     save[s.tick] = Checkpoint.capture(s, pool)
+            if observe:
+                observe(s)
             if progress and s.tick % 10 == 0:
                 progress(s.tick)
             if s.tick >= end or s.complete:
@@ -287,6 +291,23 @@ class Recording:
         if self.events[:n] != other.events[:n]:
             raise ValueError("Branch prefix changed")
         return other
+
+    def depth_history(self):
+        """Sample complete books on replay, outside the archived economic state."""
+        columns = []
+
+        def sample(session):
+            if session.tick % 5 and not session.complete:
+                return
+            frame = session.stats.summary(session.book)
+            columns.append(
+                {"tick": session.tick, "bids": frame["bids"], "asks": frame["asks"]}
+            )
+
+        end = advance(self.recipe, None, None, self.end, observe=sample)
+        if end.events != self.events or state_hash(end) != self.points[self.end].sha:
+            raise ValueError("Depth replay diverged from recording")
+        return columns
 
     def describe(self):
         return {

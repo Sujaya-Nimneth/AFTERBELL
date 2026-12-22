@@ -53,6 +53,12 @@ def test_api(tmp_path, monkeypatch):
     path = "/api/replay"
     key = last(client.post(path, json={"source": "live", "interval": 90}))["id"]
     url = path + "/" + key
+    holds = client.get(url + "/reservations").json()
+    current = client.get(path + "/" + session + "/reservations?live=true").json()
+    assert holds[: len(current)] == current
+    assert current[-1]["order"] == "myBid"
+    assert current[-1]["heldCash"] == 1
+    assert client.get(url + "/depth").json()[0]["bids"][-1] == [1, 1]
     assert client.get(url + "/seek?tick=1").json()["visitorOrders"][0]["id"] == "myBid"
     assert client.get(url + "/seek?tick=0&event=700").status_code == 422
     branch = last(

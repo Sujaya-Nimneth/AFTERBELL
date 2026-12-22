@@ -166,3 +166,31 @@ def seek(key: str, tick: int, event: int = 0):
         return JSONResponse(inspect(s))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/{key}/depth")
+def depth(key: str):
+    run = get(key)
+    if not workers.acquire(blocking=False):
+        raise HTTPException(503, "Replay workers busy. Try again shortly.")
+    try:
+        return JSONResponse(run.depth_history())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        workers.release()
+
+
+@router.get("/{key}/reservations")
+def reservations(key: str, live: bool = False):
+    """The public event stream embeds executions and releases, but not initial holds."""
+    if live:
+        with market.lock:
+            market.ensure(key)
+            rows = list(market.session.book.ledger)
+    else:
+        rows = get(key).log["ledger"]
+    return JSONResponse(
+        [row for row in rows if row["reason"] == "Reserve"],
+        headers={"Cache-Control": "no-store"},
+    )

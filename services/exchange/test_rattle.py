@@ -1,5 +1,6 @@
 """Protocol faults and atomicity only. No test double supplies proof evidence."""
 
+import select
 import sys
 from copy import deepcopy
 from dataclasses import replace
@@ -23,11 +24,17 @@ def child(tmp_path):
         path = tmp_path / "fault"
         path.write_text(
             f"#!{sys.executable}\nimport os, struct, time\n"
+            "os.write(1, b'R')\n"
             "frame = os.read(0, 32)\n" + body + "\n"
         )
         path.chmod(0o700)
         process = Process(path, timeout=0.5)
         children.append(process)
+        # Isolate interpreter startup from the fault under test. Consume the
+        # fixture-only ready byte before sending the first protocol frame.
+        stream = process.child.stdout
+        assert select.select([stream], [], [], 5)[0], "Fault fixture did not start"
+        assert stream.read(1) == b"R"
         return process
 
     yield create

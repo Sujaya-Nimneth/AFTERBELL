@@ -67,7 +67,7 @@ try {
     console.log(await rows.allInnerTexts());
     return state;
   }
-  await page.goto("http://127.0.0.1:3000");
+  await page.goto("http://127.0.0.1:3000/ten");
   const status = await (
     await page.request.get("http://127.0.0.1:8000/api/kernel")
   ).json();

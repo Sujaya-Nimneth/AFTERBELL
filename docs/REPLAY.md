@@ -2,9 +2,37 @@
 
 Run `make setup` and `make dev` at the repository root. These are local
 HBR simulations. The experiments explicitly use Python reference decisions.
-[Ten shares](http://127.0.0.1:3000/) and [the live market](http://127.0.0.1:3000/shock)
+[Ten shares](http://127.0.0.1:3000/ten) and [the live market](http://127.0.0.1:3000/shock)
 retain their own writers and kernel selectors. The replay API has no operation
 that writes back to either session.
+
+## Terminal walkthrough
+
+Open the [terminal](http://127.0.0.1:3000/) at 09:40:59. **Shock** selects
+the public announcement. Step right through the withdrawals and releases.
+**First halt** selects t181, a sale of 16 shares at $92.89. **View ledger**
+highlights both sides of the $1,486.24 transfer. Event #757 belongs to a
+single command that ends at #759. Its four fills, halt and release commit
+together, so the book and balances show the completed command. Select
+**Orders** to find both originating orders, or **Accounts** for balances.
+
+The chart uses simulated event time. Empty candle intervals have no marks.
+Selecting a candle opens its last execution. The time selector provides
+OHLC and volume in text. The heatmap gives each observed price one row,
+including distant bids. Color intensity scales with resting shares, white
+dots are executions. Replay samples the end of every fifth second and the
+selected book. Live depth starts when the terminal connects and retains
+observed snapshots. Gaps can occur after a disconnect. Hover for price,
+sample time and quantity, or select a sample and read the book.
+
+Space toggles playback and the arrow keys step events. Press **?** for
+shortcuts. On a phone use Chart, Book, Trade and Audit. **Fork here to
+trade** enables visitor orders at tick boundaries in an alternative.
+**Go live** switches to the shared market. Inspecting a live event captures
+a Python reference recording that continues through close without new
+visitor inputs. The shared market keeps its own clock. Live reset requires
+confirmation. The menu links to the scenario editor, Ten shares and the
+recording library. The shield opens the proof report.
 
 ## Experiment A · Four phantom shares
 

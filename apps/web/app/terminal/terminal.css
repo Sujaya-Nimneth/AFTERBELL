@@ -1,0 +1,1041 @@
+.terminal {
+  --bid: #40dbb8;
+  --ask: #ff796e;
+  --gold: #f4bc69;
+  --muted: #9baab9;
+  --edge: #29343f;
+  --grid: #202931;
+  --surface: #11171e;
+  background: #090d11;
+  color: #e7edf3;
+  height: 100dvh;
+  min-height: 740px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 14px;
+  gap: 10px;
+  font-size: 13px;
+  --pad: 16px;
+}
+.terminal.loading {
+  align-items: center;
+  justify-content: center;
+}
+.terminal :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.terminal :is(button, a, select, input) {
+  border-radius: 5px;
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    border-color 0.14s;
+}
+.terminal button {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.terminal button:hover:enabled,
+.terminal a:hover {
+  background-color: #24313b;
+  filter: none;
+}
+.terminal a {
+  color: var(--bid);
+  text-decoration: none;
+}
+.terminal select,
+.terminal input:not([type="range"]),
+.terminal .outline {
+  background-color: #171f28;
+  border: 1px solid #303d48;
+  padding: 6px 10px;
+}
+.terminal select {
+  font-size: 12px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 4px 6px;
+}
+.terminal .action {
+  color: #06241f;
+  background: var(--bid);
+  font-weight: 680;
+}
+.terminal .action:hover:enabled {
+  background: #72f0d2;
+}
+.terminal .sellAction {
+  background: var(--ask);
+  color: #260a08;
+}
+.terminal .sellAction:hover:enabled {
+  background: #ff9991;
+}
+.terminal section {
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.terminal h2 {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.terminal .positive,
+.terminal .wordmark svg,
+.terminal .proofButton svg {
+  color: var(--bid);
+}
+.terminal .negative {
+  color: var(--ask);
+}
+.terminal .amber {
+  color: var(--gold);
+}
+.terminal .offline {
+  background: var(--ask);
+}
+.terminal
+  :is(
+    .mast,
+    .wordmark,
+    .marketTime,
+    .network,
+    .ticker,
+    .contextBar,
+    .contextMode,
+    .paneHead,
+    .ohlc,
+    .chartFoot,
+    .intervals,
+    .toggle,
+    .mid,
+    .fillHero > div,
+    .party > div,
+    .transport,
+    .playback,
+    .markers,
+    .auditHead,
+    .tabList,
+    .warning
+  ),
+.terminal dl div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.terminal .mast {
+  margin: 0 -16px;
+  padding: 0 20px;
+  min-height: 58px;
+  gap: 16px;
+  background: #0f141a;
+  border-bottom: 1px solid var(--edge);
+}
+.terminal .wordmark {
+  font-size: 18px;
+  font-weight: 810;
+  letter-spacing: 1.05px;
+  gap: 8px;
+}
+.terminal .wordmark svg {
+  width: 28px;
+  height: 28px;
+}
+.terminal .sim {
+  font-size: 12px;
+  color: var(--gold);
+  background: #2b2217;
+}
+.terminal .ticker {
+  border-left: 1px solid #36414b;
+  padding-left: 20px;
+  margin-left: 6px;
+  gap: 14px;
+  font-size: 16px;
+}
+.terminal .ticker strong {
+  font: 600 18px var(--mono);
+}
+.terminal .ticker > span {
+  font: 500 13px var(--mono);
+}
+.terminal .marketTime {
+  font: 500 14px var(--mono);
+}
+.terminal .network,
+.terminal .proofButton {
+  font-size: 12px;
+  color: #b3bfcb;
+}
+.terminal .proofButton {
+  border-inline: 1px solid var(--edge);
+  border-radius: 0;
+  padding-inline: 17px;
+}
+.terminal .mast button:not(.proofButton) {
+  padding-inline: 5px;
+  color: #c0cbd6;
+}
+.terminal .mast button svg {
+  width: 18px;
+  height: 18px;
+}
+.terminal .contextBar {
+  min-height: 36px;
+  gap: 14px;
+  padding-inline: 3px;
+}
+.terminal .contextBar b {
+  font-size: 16px;
+  font-weight: 580;
+}
+.terminal .contextMode {
+  color: var(--bid);
+  font-weight: 550;
+}
+.terminal .contextBar small {
+  border-left: 1px solid var(--edge);
+  padding-left: 14px;
+}
+.terminal .contextBar button:not(.outline) {
+  color: #bdc9d3;
+}
+.terminal .contextBar .outline {
+  color: var(--bid);
+}
+.terminal .mobileTabs {
+  display: none;
+}
+.terminal .warning {
+  color: var(--gold);
+  justify-content: center;
+}
+.terminal .panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21.5% max(242px, 19%);
+  gap: 10px;
+  min-height: 374px;
+  height: 50vh;
+  flex-shrink: 1;
+}
+.terminal .panes > section,
+.terminal .auditPane,
+.terminal .trace,
+.terminal .manual {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.terminal .paneHead {
+  padding: 0 var(--pad);
+  min-height: 49px;
+  border-bottom: 1px solid var(--edge);
+}
+.terminal .paneHead > svg {
+  color: #9eafbe;
+}
+.terminal .toggle,
+.terminal .intervals {
+  gap: 2px;
+}
+.terminal .toggle {
+  padding: 3px;
+  background: #0a0f14;
+  border-radius: 6px;
+}
+.terminal .toggle button,
+.terminal .intervals button {
+  color: var(--muted);
+  min-height: 26px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.terminal .toggle button[aria-pressed="true"] {
+  background: #24313a;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0005;
+}
+.terminal .intervals button[aria-pressed="true"],
+.terminal .manual .toggle button[aria-pressed="true"] {
+  color: var(--bid);
+  background: #16312f;
+}
+.terminal .manual .toggle button:last-child[aria-pressed="true"] {
+  color: var(--ask);
+  background: #3b2223;
+}
+.terminal .ohlc,
+.terminal .chartFoot {
+  color: var(--muted);
+  font: 11.5px var(--mono);
+  padding: 0 var(--pad);
+  height: 36px;
+  gap: 15px;
+}
+.terminal .ohlc b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.terminal .chartFoot {
+  font: 12px var(--font-geist-sans);
+  height: 42px;
+}
+.terminal .chartFoot select {
+  border: none;
+  background: transparent;
+  color: #cbd5df;
+}
+.terminal .chartFoot select:hover {
+  background: #24313b;
+}
+.terminal .graph {
+  position: relative;
+  flex: 1;
+  margin: 0 9px;
+  min-height: 0;
+}
+.terminal .graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  stroke-width: 1;
+  touch-action: pan-y;
+}
+.terminal .graph text {
+  fill: var(--muted);
+  font: 11px var(--mono);
+}
+.terminal .graph .priceTag {
+  fill: #051514;
+  font-weight: 680;
+}
+.terminal .noData {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.terminal .level {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  align-items: center;
+  min-height: clamp(22px, 2.85vh, 32px);
+  padding: 0 var(--pad);
+  font: 12.5px var(--mono);
+  text-align: right;
+}
+.terminal .headings {
+  color: var(--muted);
+  font: 12px var(--font-geist-sans);
+  min-height: 30px;
+}
+.terminal .level div {
+  position: absolute;
+  right: 0;
+  top: 1px;
+  bottom: 1px;
+  background: currentColor;
+  opacity: 0.14;
+}
+.terminal .level span:not(:first-child) {
+  color: #d9e1e8;
+}
+.terminal :is(.bidRows, .askRows) {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #35404b transparent;
+  padding: 3px 0;
+  color: var(--bid);
+  flex: auto;
+}
+.terminal .askRows {
+  color: var(--ask);
+  flex-direction: column-reverse;
+}
+.terminal .bookPane small {
+  align-self: center;
+}
+.terminal .mid {
+  background: #171f27;
+  min-height: 35px;
+  padding-inline: var(--pad);
+  justify-content: space-between;
+  border-block: 1px solid var(--edge);
+  font-size: 12px;
+}
+.terminal .mid b {
+  font-weight: 500;
+}
+.terminal .trace,
+.terminal .manual {
+  padding: 14px var(--pad);
+  gap: 10px;
+  overflow: auto;
+  flex: 1;
+}
+.terminal .trace .outline,
+.terminal .manual button {
+  min-height: 34px;
+}
+.terminal .trace p,
+.terminal .report {
+  overflow-wrap: anywhere;
+}
+.terminal .fillHero {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.terminal .fillHero > div,
+.terminal .party > div,
+.terminal dl div {
+  justify-content: space-between;
+}
+.terminal .fillHero > div > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-weight: 620;
+}
+.terminal .fillHero strong {
+  font: 550 25px var(--mono);
+  letter-spacing: -1px;
+  display: inline-block;
+  margin-top: 6px;
+}
+.terminal dl,
+.terminal dd {
+  margin: 0;
+}
+.terminal dt {
+  color: var(--muted);
+}
+.terminal dl div {
+  min-height: 25px;
+}
+.terminal dd button {
+  padding: 0 2px;
+  min-height: 24px;
+  font: 12px var(--mono);
+}
+.terminal dd svg {
+  width: 13px;
+  color: var(--muted);
+}
+.terminal .party {
+  font-size: 12px;
+}
+.terminal .party b {
+  font-weight: 520;
+  color: #a4b4c3;
+}
+.terminal .party div {
+  margin-top: 3px;
+  font: 13px var(--mono);
+}
+.terminal .manual label {
+  display: grid;
+  gap: 4px;
+}
+.terminal .manual input {
+  width: 100%;
+  font: 14px var(--mono);
+}
+.terminal .manual .toggle button {
+  flex: 1;
+}
+.terminal .manual p {
+  margin: 0;
+  color: var(--ask);
+}
+.terminal .transport {
+  min-height: 76px;
+  padding: 0 var(--pad);
+  gap: 24px;
+}
+.terminal .playback {
+  gap: 5px;
+}
+.terminal .playback .action {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.terminal .playback button {
+  padding: 6px;
+}
+.terminal .playback select {
+  margin-inline: 5px;
+}
+.terminal .phase {
+  display: grid;
+  gap: 3px;
+  min-width: 116px;
+  margin-left: 8px;
+}
+.terminal .phase b {
+  font-weight: 550;
+}
+.terminal .rail {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+.terminal .railLine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 18px;
+}
+.terminal .rail input {
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+  height: 4px;
+  appearance: none;
+  accent-color: var(--bid);
+}
+.terminal .rail input::-webkit-slider-thumb {
+  appearance: none;
+  border: 2px solid #142729;
+  background: #eafffa;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--bid);
+}
+.terminal .railLine i {
+  position: absolute;
+  border-radius: 1px;
+  height: 13px;
+  width: 2px;
+  background: var(--gold);
+  pointer-events: none;
+  top: -4px;
+}
+.terminal .railLine .branchMark {
+  background: #93baff;
+  top: 8px;
+}
+.terminal .markers small {
+  font: 11px var(--mono);
+}
+.terminal .markers button {
+  font-size: 12px;
+  padding: 2px 6px;
+  color: #c4cfdb;
+}
+.terminal .markers svg {
+  height: 13px;
+  width: 13px;
+  color: var(--gold);
+}
+.terminal .markers i {
+  width: 6px;
+  height: 6px;
+}
+.terminal .breakButton {
+  border: 1px solid #76562c;
+  background: #2a2117;
+  color: var(--gold);
+  min-height: 36px;
+  padding-inline: 13px;
+}
+.terminal .breakButton:hover:enabled {
+  background: #422f1b;
+}
+.terminal .auditPane {
+  flex: 1;
+  min-height: 145px;
+}
+.terminal .auditHead {
+  padding: 0 var(--pad);
+  min-height: 44px;
+  border-bottom: 1px solid var(--edge);
+  gap: 20px;
+}
+.terminal .tabList {
+  gap: 22px;
+}
+.terminal .tabList button,
+.terminal .mobileTabs button {
+  height: 44px;
+  padding-inline: 3px;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.terminal :is(.tabList, .mobileTabs) button[aria-pressed="true"] {
+  color: var(--bid);
+  border-bottom-color: currentColor;
+}
+.terminal .scroll {
+  overflow: auto;
+  scrollbar-color: #364551 transparent;
+  scrollbar-width: thin;
+}
+.terminal table {
+  min-width: 0;
+}
+.terminal th,
+.terminal td {
+  padding: 0 var(--pad);
+  height: 31px;
+  border-color: #222c35;
+}
+.terminal th {
+  height: 28px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #141c24;
+  border: 0;
+}
+.terminal :is(td, th):first-child {
+  width: 15%;
+}
+.terminal td,
+.terminal td button {
+  font: 12px var(--mono);
+}
+.terminal td button {
+  padding: 0;
+  color: #c5d2df;
+}
+.terminal tr:has(button) {
+  cursor: pointer;
+}
+.terminal tbody tr:hover {
+  background: #1a252e;
+}
+.terminal tr[aria-selected="true"] {
+  background: #122c2b;
+  box-shadow: inset 3px 0 var(--bid);
+}
+.terminal .scroll > p,
+.terminal .scroll .report {
+  margin: 16px;
+}
+.terminal .destinations {
+  display: grid;
+  gap: 8px;
+}
+.terminal .destinations :is(a, button) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: #1a252e;
+  color: #dfedf6;
+}
+.terminal .destinations :is(a, button):hover {
+  background: #263743;
+}
+.terminal .report {
+  line-height: 1.6;
+}
+.terminal .report > div {
+  margin-bottom: 16px;
+}
+.terminal dialog {
+  width: 410px;
+  max-height: 90dvh;
+}
+.terminal dialog h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.terminal dialog .action {
+  padding: 10px;
+}
+@media (max-height: 835px) and (min-width: 981px) {
+  .terminal {
+    gap: 8px;
+  }
+  .terminal .mast {
+    min-height: 52px;
+  }
+  .terminal .trace {
+    gap: 7px;
+    padding-block: 10px;
+  }
+  .terminal .transport {
+    min-height: 66px;
+  }
+  .terminal .paneHead {
+    min-height: 44px;
+  }
+  .terminal .level {
+    min-height: 22px;
+  }
+}
+@media (max-width: 1210px) {
+  .terminal {
+    --pad: 11px;
+  }
+  .terminal .mast {
+    gap: 10px;
+  }
+  .terminal .transport {
+    gap: 10px;
+  }
+  .terminal .ticker {
+    padding-left: 10px;
+    gap: 8px;
+  }
+  .terminal .ticker > span span {
+    display: none;
+  }
+  .terminal .panes {
+    grid-template-columns: minmax(0, 1fr) 228px 220px;
+  }
+  .terminal .ohlc {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .terminal .markers {
+    gap: 2px;
+  }
+  .terminal .phase {
+    min-width: 95px;
+  }
+}
+@media (max-width: 980px) {
+  .terminal {
+    padding: 0 10px 10px;
+    gap: 8px;
+    min-height: 620px;
+  }
+  .terminal .mast {
+    padding: 8px 12px;
+    margin: 0 -10px;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .terminal .wordmark {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .terminal .wordmark svg {
+    width: 23px;
+    height: 23px;
+  }
+  .terminal .sim {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .terminal .network {
+    font-size: 0;
+    gap: 0;
+  }
+  .terminal .proofButton span,
+  .terminal .deskOnly {
+    display: none;
+  }
+  .terminal .proofButton {
+    border: 0;
+    padding: 5px;
+  }
+  .terminal .ticker {
+    font-size: 14px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .terminal .ticker strong {
+    font-size: 15px;
+  }
+  .terminal .marketTime {
+    font-size: 13px;
+  }
+  .terminal .mobileTabs {
+    display: flex;
+  }
+  .terminal .mobileTabs button {
+    flex: 1;
+    height: 36px;
+    padding: 0;
+  }
+  .terminal .panes {
+    display: contents;
+  }
+  .terminal .panes > section,
+  .terminal .auditPane {
+    display: none;
+  }
+  .terminal[data-panel="Chart"] .chartPane,
+  .terminal[data-panel="Book"] .bookPane,
+  .terminal[data-panel="Trade"] .detailPane,
+  .terminal[data-panel="Audit"] .auditPane {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .terminal .transport {
+    order: 5;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+    padding: 9px 12px;
+    flex-shrink: 0;
+  }
+  .terminal .rail {
+    grid-area: 2/1/3/-1;
+    padding-top: 0;
+  }
+  .terminal .trace,
+  .terminal .manual {
+    gap: 13px;
+  }
+  .terminal .trace .spacer {
+    flex: none;
+  }
+  .terminal .level {
+    min-height: 28px;
+  }
+  .terminal .contextBar {
+    gap: 9px;
+    padding: 0;
+  }
+  .terminal .contextBar b {
+    font-size: 14px;
+  }
+  .terminal .auditHead {
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    padding-bottom: 6px;
+  }
+  .terminal .tabList {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .terminal .auditHead > .spacer {
+    display: none;
+  }
+  .terminal .tabList button {
+    font-size: 12px;
+  }
+  .terminal td,
+  .terminal th {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 690px) {
+  .terminal .ticker {
+    order: 7;
+    width: 100%;
+    padding-top: 4px;
+    gap: 12px;
+  }
+  .terminal .ticker > span span {
+    display: inline;
+  }
+  .terminal .marketTime {
+    order: 8;
+    position: absolute;
+    right: 12px;
+    top: 52px;
+  }
+  .terminal .contextMode {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .terminal .contextBar {
+    gap: 6px;
+  }
+  .terminal .contextBar b {
+    font-size: 13px;
+  }
+  .terminal .contextBar button {
+    font-size: 12px;
+    padding: 4px;
+    gap: 3px;
+  }
+  .terminal .contextBar button svg {
+    display: none;
+  }
+  .terminal .toggle button,
+  .terminal .intervals button {
+    padding: 5px 7px;
+  }
+  .terminal .ohlc {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 48px;
+    padding-block: 5px;
+    gap: 4px 11px;
+  }
+  .terminal .chartFoot {
+    font-size: 11px;
+    gap: 10px;
+  }
+  .terminal .chartFoot select {
+    font-size: 11px;
+    max-width: 126px;
+  }
+  .terminal .transport {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: space-between;
+    padding: 8px;
+  }
+  .terminal .playback {
+    width: 100%;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .terminal .phase {
+    margin: 0;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .terminal .phase small {
+    font-size: 11px;
+  }
+  .terminal .rail {
+    flex: 1 0 100%;
+  }
+  .terminal .markers {
+    justify-content: space-between;
+  }
+  .terminal .markers small {
+    font-size: 10px;
+  }
+  .terminal .markers button {
+    font-size: 11px;
+    padding: 0 3px;
+    gap: 4px;
+  }
+  .terminal .breakButton {
+    width: 100%;
+  }
+  .terminal .scroll thead {
+    display: none;
+  }
+  .terminal .scroll :is(table, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .terminal .scroll tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 12px;
+    gap: 2px 16px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .terminal .scroll td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 23px;
+    border: none;
+    padding: 0;
+  }
+  .terminal .scroll td:before {
+    content: attr(data-label);
+    font: 11px var(--font-geist-sans);
+    color: var(--muted);
+  }
+  .terminal .scroll td button {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terminal :is(button, a, select, input) {
+    transition: none;
+  }
+}
+.terminal .chartFoot select {
+  width: 130px;
+}
+.terminal .bookPane .headings span {
+  color: var(--muted);
+}
+.terminal .rail input {
+  border-block: 9px solid transparent;
+  background-clip: content-box !important;
+  box-sizing: content-box;
+}
+@media (max-width: 430px) {
+  .terminal .chartPane .paneHead {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  .terminal .chartPane .toggle button,
+  .terminal .intervals button {
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .terminal .markers .spacer {
+    display: none;
+  }
+  .terminal .markers:has(.lucide-git-fork) small {
+    display: none;
+  }
+  .terminal .chartPane .paneHead small {
+    font-size: 10.5px;
+  }
+  .terminal .tabList button {
+    font-size: 11.5px;
+    padding-inline: 1px;
+  }
+  .terminal .auditHead {
+    padding-inline: 8px;
+  }
+}
+.terminal .auditHead {
+  flex-shrink: 0;
+}
+.terminal .tabList {
+  flex-shrink: 0;
+}
+.terminal .scroll {
+  min-height: 0;
+}
+.terminal .level {
+  grid-template-columns: minmax(max-content, 1.25fr) 1fr 1fr;
+}
+.terminal .detailPane dd {
+  min-width: 0;
+}
+.terminal .detailPane dd button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 690px) {
+  .terminal .scroll td:first-child {
+    width: 100%;
+  }
+  .terminal .scroll td {
+    gap: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+    min-height: 23px;
+  }
+  .terminal .scroll td button {
+    min-height: 23px;
+  }
+  .terminal .scroll tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .terminal .scroll td:before {
+    flex-shrink: 0;
+  }
+  .terminal .manual input {
+    font-size: 16px;
+  }
+}
