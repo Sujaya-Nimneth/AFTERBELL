@@ -1,0 +1,36 @@
+from dataclasses import replace
+
+import pytest
+from agents import Event, Scenario
+from checkpoint import Checkpoint, journal, state_hash
+from simulation import Session
+from test_simulation import order, run
+
+
+@pytest.mark.parametrize("tick", [0, 119, 659, 660, 661, 719, 720, 779])
+def test_continuation(tick):
+    s = Session(Scenario(events=[Event(tick=695, kind="rates up")]))
+    s.submit(order("mine", "buy", 1))
+    s.submit(order("poor", "buy", 1000000, 1000))
+    run(s, tick)
+    point = Checkpoint.capture(s)
+    other = point.restore(journal(s))
+    assert point.sha == state_hash(other)
+    assert other.book == s.book and other.receipts == s.receipts
+    assert other.submit(order("poor", "buy", 1000000, 1000))["kind"] == "rejected"
+    run(s)
+    run(other)
+    assert s.book == other.book and s.events == other.events
+    assert state_hash(s) == state_hash(other)
+    other.events[0]["kind"] = "changed"
+    assert s.events[0]["kind"] == "open"
+
+
+def test_integrity():
+    s = run(Session(Scenario()), 70)
+    p = Checkpoint.capture(s)
+    with pytest.raises(ValueError, match="Checkpoint"):
+        replace(p, sha="bad").restore(journal(s))
+    s.events[0]["tick"] = 2
+    with pytest.raises(ValueError, match="Journal"):
+        p.restore(journal(s))
