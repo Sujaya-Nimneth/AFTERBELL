@@ -2,7 +2,7 @@
 
 import heapq
 from copy import copy
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from domain import (
@@ -129,9 +129,10 @@ class State:
     def totals(self):
         cash = shares = 0
         for owner, a in self.accounts.items():
-            for name, value in vars(a).items():
-                cap = MAX_CASH if name.endswith("Cash") else MAX_SHARES
-                bounded(name, value, cap, 0, owner)
+            bounded("freeCash", a.freeCash, MAX_CASH, 0, owner)
+            bounded("heldCash", a.heldCash, MAX_CASH, 0, owner)
+            bounded("freeShares", a.freeShares, MAX_SHARES, 0, owner)
+            bounded("heldShares", a.heldShares, MAX_SHARES, 0, owner)
             cash = bounded("cash", cash + a.freeCash + a.heldCash, MAX_CASH)
             shares = bounded("shares", shares + a.freeShares + a.heldShares, MAX_SHARES)
         return cash, shares
@@ -158,7 +159,7 @@ class State:
                 owner=owner,
                 reason=reason,
                 trade=trade,
-                **asdict(delta),
+                **vars(delta),
             )
         )
 
@@ -365,29 +366,45 @@ def place(
         heapq.heappush(state.bids if buying else state.asks, incoming.priority())
 
 
+TRADE_IDS = tuple(f"t{i+1}" for i in range(MAX_SEQUENCE))
+
+
 def reconcile(state: State):
     check("conservation", state.opening, state.totals())
     bounded("sequence", state.sequence, MAX_SEQUENCE)
     bounded("live", len(state.bids) + len(state.asks), MAX_LIVE)
     volume = 0
     filled = dict.fromkeys(state.orders, 0)
-    for number, trade in enumerate(state.fills, 1):
-        check("trade.id", f"t{number}", trade["id"])
+    bounded("trades", len(state.fills), MAX_SEQUENCE)
+    for number, trade in enumerate(state.fills):
+        check("trade.id", TRADE_IDS[number], trade["id"])
         qty = bounded("trade.qty", trade["qty"], MAX_QTY, 1)
-        volume = bounded("volume", volume + qty, MAX_VOLUME)
-        for key in ("maker", "taker"):
-            order = trade[key]
-            filled[order] = bounded("filled", filled[order] + qty, MAX_QTY, 0, order)
+        # Each increment is strictly positive. Check the aggregate bounds
+        # once below, before using any total. Python integers cannot wrap.
+        volume += qty
+        filled[trade["maker"]] += qty
+        filled[trade["taker"]] += qty
+    bounded("volume", volume, MAX_VOLUME)
     check("volume", volume, state.volume)
     cash = dict.fromkeys(state.accounts, 0)
     shares = dict.fromkeys(state.accounts, 0)
     bids, asks = set(), set()
     for key, order in state.orders.items():
         limit = order.limit
-        check("filled", filled[key], order.filled, key)
-        remaining = bounded("open", order.remaining, MAX_QTY, 0, key)
-        cancelled = bounded("cancelled", order.cancelled, MAX_QTY, 0, key)
-        check("original", limit.qty, order.filled + cancelled + remaining, key)
+        executed = filled[key]
+        remaining, cancelled = order.remaining, order.cancelled
+        # Keep the full historical scan. Only construct diagnostics on failure.
+        if executed > MAX_QTY:
+            raise Failure(f"{key}.filled", f"at most {MAX_QTY}", executed)
+        if type(order.filled) is not int or executed != order.filled:
+            raise Failure(f"{key}.filled", executed, order.filled)
+        if type(remaining) is not int or not 0 <= remaining <= MAX_QTY:
+            bounded("open", remaining, MAX_QTY, 0, key)
+        if type(cancelled) is not int or not 0 <= cancelled <= MAX_QTY:
+            bounded("cancelled", cancelled, MAX_QTY, 0, key)
+        original = executed + cancelled + remaining
+        if type(limit.qty) is not int or limit.qty != original:
+            raise Failure(f"{key}.original", limit.qty, original)
         if not remaining:
             continue
         check(f"{key}.tif", "GTC", limit.tif)
