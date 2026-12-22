@@ -12,6 +12,7 @@ from domain import Action
 from engine import Rejected
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
+from pydantic import field_validator
 from simulation import Session
 
 
@@ -19,10 +20,18 @@ class Control(Strict):
     action: Literal["play", "pause", "step", "speed"]
     speed: Literal[1, 5, 20] | None = None
 
+    @field_validator("speed", mode="before")
+    @classmethod
+    def strict_speed(cls, value):
+        if value is not None and type(value) is not int:
+            raise ValueError("Speed must be a whole number")
+        return value
+
 
 class Market:
     def __init__(self):
         self.lock = Lock()
+        self.listeners = {}
         self.install(Session(Scenario()), "reference", None)
 
     def install(self, session, mode, child):
@@ -38,6 +47,14 @@ class Market:
         }
         self.last = 0
         self.credit = 0
+        self.notify()
+
+    def notify(self):
+        # Called under the writer lock. A slow reader needs one wake-up, not
+        # a queue of stale frames. The next frame contains the entire gap.
+        for changed, loop in self.listeners.items():
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(changed.set)
 
     def ensure(self, session_id):
         if session_id != self.identity["sessionId"]:
@@ -93,7 +110,10 @@ class Market:
 
     def pulse(self):
         with self.lock:
+            tick = self.session.tick
             self.advance(monotonic_ns())
+            if self.session.tick != tick or not self.session.running:
+                self.notify()
 
     async def clock(self):
         while True:
@@ -116,7 +136,10 @@ def snapshot():
 def control(session_id: str, cmd: Control):
     with market.lock:
         market.ensure(session_id)
-        market.control(cmd, monotonic_ns())
+        try:
+            market.control(cmd, monotonic_ns())
+        finally:
+            market.notify()
         return {"tick": market.session.tick}
 
 
@@ -131,6 +154,7 @@ def order(session_id: str, cmd: Action):
         ):
             raise HTTPException(403, "Use visitor and non-bot identifiers.")
         result = market.guard(market.session.submit, cmd)
+        market.notify()
         if result is None:
             raise HTTPException(503, "Market frozen.")
         return JSONResponse(
@@ -162,8 +186,14 @@ def next_frame(session_id, cursor, previous):
 async def stream(socket: WebSocket, session_id: str, after: int = Query(0, ge=0)):
     await socket.accept()
     previous = None
+    changed = asyncio.Event()
+    with market.lock:
+        market.listeners[changed] = asyncio.get_running_loop()
+    disconnected = asyncio.create_task(socket.receive())
+    wake = None
     try:
         while True:
+            changed.clear()
             packet, previous = await asyncio.to_thread(
                 next_frame, session_id, after, previous
             )
@@ -173,11 +203,24 @@ async def stream(socket: WebSocket, session_id: str, after: int = Query(0, ge=0)
                     await socket.close()
                     return
                 after = packet["sequence"]
-            try:
-                message = await asyncio.wait_for(socket.receive(), 0.1)
-                if message["type"] == "websocket.disconnect":
-                    return
-            except TimeoutError:
-                pass
+            wake = asyncio.create_task(changed.wait())
+            await asyncio.wait(
+                (wake, disconnected), return_when=asyncio.FIRST_COMPLETED
+            )
+            if disconnected.done():
+                if disconnected.result()["type"] != "websocket.disconnect":
+                    await socket.close(code=1008)  # Read-only stream
+                return
     except (WebSocketDisconnect, TimeoutError):
         return
+    finally:
+        with market.lock:
+            market.listeners.pop(changed, None)
+        tasks = [task for task in (disconnected, wake) if task]
+        for task in tasks:
+            task.cancel()
+        # A simultaneous ASGI disconnect can cancel the handler during cleanup.
+        try:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        except asyncio.CancelledError:
+            pass

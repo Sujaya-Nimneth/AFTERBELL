@@ -195,15 +195,17 @@ def test_compare_freeze_survives_reads_and_aborts_later_commands(monkeypatch):
 
 
 def test_browser_boundaries_and_streamed_body_limit():
-    from starlette.websockets import WebSocketDisconnect
     from local_only import MAX_REQUEST
+    from starlette.websockets import WebSocketDisconnect
 
     before = post(ask).json()
     foreign = {"origin": "https://example.invalid"}
     assert client.post("/api/reset", headers=foreign).status_code == 403
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/api/market/x/stream", headers=foreign):
-            pytest.fail("foreign socket accepted")
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/api/market/x/stream", headers=foreign),
+    ):
+        pytest.fail("foreign socket accepted")
     assert (
         client.get("/api/snapshot", headers={"host": "example.invalid"}).status_code
         == 400

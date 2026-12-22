@@ -4,7 +4,8 @@ import json
 import resource
 import sys
 from statistics import median
-from time import perf_counter_ns as ns, process_time_ns
+from time import perf_counter_ns as ns
+from time import process_time_ns
 from unittest.mock import patch
 
 import engine
@@ -61,12 +62,12 @@ def exchange():
             final = transition(initial, bid, kernel)
             elapsed.append((ns() - t) / 1000)
             assert final.volume == 7 and final.accounts["B"].freeCash == 30000
-    return dict(
-        ordersPerSecond=round(len(elapsed) * 1e6 / sum(elapsed)),
-        transitionUs=distribution(elapsed),
-        candidateUs=distribution(match),
-        settleUs=distribution(settlement),
-    )
+    return {
+        "ordersPerSecond": round(len(elapsed) * 1e6 / sum(elapsed)),
+        "transitionUs": distribution(elapsed),
+        "candidateUs": distribution(match),
+        "settleUs": distribution(settlement),
+    }
 
 
 def extended():
@@ -85,13 +86,13 @@ def extended():
             t = ns()
             view = replay.inspect(run.seek((i * 137) % 1801 if i < 60 else 1800))
             times.append((ns() - t) / 1e6)
-        return dict(
-            commands=len(run.log["commands"]),
-            events=len(run.events),
-            seekMs=distribution(times),
-            maxMs=round(max(times), 2),
-            sha=view["sha"],
-        )
+        return {
+            "commands": len(run.log["commands"]),
+            "events": len(run.events),
+            "seekMs": distribution(times),
+            "maxMs": round(max(times), 2),
+            "sha": view["sha"],
+        }
 
 
 def population(n):
@@ -108,22 +109,22 @@ def population(n):
     elapsed = (ns() - t) / 1e9
     count = sum(m.book.sequence for m in markets)
     assert all(m.tick == 780 and m.book.totals() == m.book.opening for m in markets)
-    return dict(
-        agents=n,
-        books=len(markets),
-        commands=count,
-        seconds=round(elapsed, 3),
-        cmdPerSec=round(count / elapsed),
-        ticksPerSec=round(780 / elapsed, 1),
-        cpuPercent=round((process_time_ns() - c) / 1e7 / elapsed, 1),
-    )
+    return {
+        "agents": n,
+        "books": len(markets),
+        "commands": count,
+        "seconds": round(elapsed, 3),
+        "cmdPerSec": round(count / elapsed),
+        "ticksPerSec": round(780 / elapsed, 1),
+        "cpuPercent": round((process_time_ns() - c) / 1e7 / elapsed, 1),
+    }
 
 
 if __name__ == "__main__":
     result = (
         population(int(sys.argv[1]))
         if len(sys.argv) > 1
-        else dict(exchange=exchange(), extended=extended())
+        else {"exchange": exchange(), "extended": extended()}
     )
     result["peakMiB"] = round(
         resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

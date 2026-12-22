@@ -17,10 +17,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from live import market, router
 from local_only import LocalOnly
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict
 from rattle import Compare, Process, Rattle
 from simulation import Session
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from verification.rattle import evidence
 
