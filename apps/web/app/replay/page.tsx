@@ -49,6 +49,17 @@ function intervention(f: Intervention) {
   );
 }
 
+function describeOrder(run: Run, input: Input) {
+  const e = run.events.find((e) => e.commandId === input.command.id);
+  if (!e) return "No receipt";
+  return (
+    e.detail ??
+    (e.kind === "cancel"
+      ? "Cancelled " + e.order
+      : e.order + " · " + e.remaining + " open")
+  );
+}
+
 function Ticket({ s, submit }: { s: View; submit: (order: Input) => void }) {
   const [error, fail] = useState("");
   return (
@@ -129,11 +140,12 @@ function Timeline({
   const { base, alt } = pair;
   const cfg = base.recipe.config;
   const fork = alt?.recipe.fork;
-  const [right, side] = useState(false);
+  const lastOrder = alt?.recipe.orders.at(-1);
+  const [right, side] = useState(!!lastOrder);
   const active = right && alt ? alt : base;
   const end = Math.min(base.end, alt?.end ?? base.end);
   const pre = Math.min(cfg.shock - 1, end);
-  const [tick, setTick] = useState(alt ? end : pre);
+  const [tick, setTick] = useState(lastOrder?.tick ?? (alt ? end : pre));
   const [event, focus] = useState(0);
   const [playing, play] = useState(false);
   const [speed, rate] = useState(5);
@@ -142,6 +154,8 @@ function Timeline({
   const [error, fail] = useState("");
   const [result, show] = useState<{
     key: string;
+    active: Run;
+    event: number;
     left: View;
     right?: View;
     selected: View;
@@ -152,6 +166,7 @@ function Timeline({
   );
   const key = [tick, event, active.id].join("/");
   const current = result?.key === key ? result : undefined;
+  const seeking = useRef(false);
   const inspect = current?.selected;
   function go(t: number, seq = 0) {
     play(false);
@@ -168,6 +183,7 @@ function Timeline({
   useEffect(() => {
     const controller = new AbortController(),
       signal = controller.signal;
+    seeking.current = true;
     const view = (r: Run, n = 0) =>
       load<View>("/" + r.id + "/seek?tick=" + tick + "&event=" + n, signal);
     fail("");
@@ -180,6 +196,8 @@ function Timeline({
         if (!signal.aborted)
           show({
             key,
+            active,
+            event,
             left,
             right: r,
             selected: selection ?? (active === alt ? r! : left),
@@ -190,6 +208,9 @@ function Timeline({
           play(false);
           fail(err.message);
         }
+      })
+      .finally(() => {
+        if (!signal.aborted) seeking.current = false;
       });
     return () => controller.abort();
   }, [key, tick, event, base, alt, active]);
@@ -199,6 +220,7 @@ function Timeline({
       origin = tick;
     const timer = setInterval(
       () => {
+        if (seeking.current) return;
         const next = Math.min(
           end,
           origin + Math.floor(((performance.now() - start) * speed) / 1000),
@@ -482,7 +504,14 @@ function Timeline({
             </div>
           </>
         )}
-        {current && <Comparison a={current.left} b={current.right} />}
+        {result && (
+          <div aria-busy={!current} className={current ? "" : "restoring"}>
+            <Comparison a={result.left} b={result.right} />
+          </div>
+        )}
+        {lastOrder && right && tick === lastOrder.tick && (
+          <p role="status">Visitor · {describeOrder(active, lastOrder)}</p>
+        )}
         {right &&
         fork &&
         alt &&
@@ -503,8 +532,19 @@ function Timeline({
         )}
       </section>
       {error && <p role="alert">{error}</p>}
-      {inspect ? (
-        <Inspector run={active} s={inspect} event={event} select={select} />
+      {result ? (
+        <div
+          aria-busy={!current}
+          className={current ? "" : "restoring"}
+          inert={!current}
+        >
+          <Inspector
+            run={result.active}
+            s={result.selected}
+            event={result.event}
+            select={select}
+          />
+        </div>
       ) : (
         <p role="status">Restoring {time(tick)}…</p>
       )}
@@ -532,7 +572,7 @@ export default function Replay() {
     [error, fail] = useState(""),
     [progress, update] = useState<number>(),
     [interval, period] = useState(60),
-    [saved, list] = useState<string[]>([]);
+    [saved, list] = useState<{ id: string; label: string }[]>([]);
   const job = useRef<AbortController | null>(null);
   async function open(source: string | object) {
     job.current?.abort();
@@ -553,21 +593,14 @@ export default function Replay() {
         return { ...(await load<Run>("/" + id, signal)), id };
       }
       const run = await get(result.id);
-      let parent = result.parent;
+      let parent = result.parent ?? run.parent;
       if (run.recipe.fork && !parent) {
-        if (
-          pair?.base &&
-          typeof source !== "string" &&
-          !(source instanceof Blob)
-        )
-          parent = pair.base.id;
-        else {
-          const data = await fetch(api + "/" + run.id + "/export", { signal });
-          parent = (await record(await data.blob(), signal, report)).parent;
-        }
+        // Early local archives did not store parent IDs. Revalidate and rebuild.
+        const data = await fetch(api + "/" + run.id + "/export", { signal });
+        parent = (await record(await data.blob(), signal, report)).parent;
       }
       const base = parent ? await get(parent) : run;
-      const recent = await load<string[]>("", signal);
+      const recent = await load<{ id: string; label: string }[]>("", signal);
       if (signal.aborted) return;
       list(recent);
       set({ base, alt: parent ? run : undefined });
@@ -578,8 +611,11 @@ export default function Replay() {
     }
   }
   useEffect(() => {
-    void open({ source: "crash" });
-    return () => job.current?.abort();
+    const start = window.setTimeout(() => void open({ source: "crash" }), 0);
+    return () => {
+      window.clearTimeout(start);
+      job.current?.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -613,14 +649,9 @@ export default function Replay() {
           <option disabled value="">
             Recent recordings
           </option>
-          {saved.map((id) => (
+          {saved.map(({ id, label }) => (
             <option key={id} value={id}>
-              {id.slice(0, 10)}{" "}
-              {id === pair?.base.id
-                ? "· baseline"
-                : id === pair?.alt?.id
-                  ? "· alternative"
-                  : ""}
+              {label} · {id.slice(0, 6)}
             </option>
           ))}
         </select>

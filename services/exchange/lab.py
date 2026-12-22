@@ -210,8 +210,8 @@ def experiment(fault: Fault):
             bad, delta = propose(deepcopy(before), cmd, fault)
             errors = inspect_candidate(bad, delta)
             rejected = display(bad) if fault == "negative" else snapshot(bad)
-            first = correct.sequence
         frames.append(dict(left=snapshot(correct), right=rejected or snapshot(correct)))
+    first = next(i for i, pair in enumerate(frames) if pair["left"] != pair["right"])
     rule, target, function, equation = RULES[fault]
     return dict(
         frames=frames,

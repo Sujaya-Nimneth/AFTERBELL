@@ -73,5 +73,6 @@ def test_api(tmp_path, monkeypatch):
         "parent": key,
     }
     assert "error" in last(client.post(path + "/import", content=b"{}"))
-    assert client.get(path).json() == [branch, key]
+    assert [i["id"] for i in client.get(path).json()] == [branch, key]
+    assert Library(tmp_path).get(branch).parent == key
     assert client.get("/api/market").json()["tick"] == 0

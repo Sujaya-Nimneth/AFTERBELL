@@ -188,6 +188,7 @@ class Recording:
     recipe: Recipe
     points: dict[int, Checkpoint]
     log: dict
+    parent: str | None = None
 
     @property
     def end(self):
@@ -265,6 +266,7 @@ class Recording:
 
     def describe(self):
         return {
+            "parent": self.parent,
             "recipe": self.recipe.model_dump(),
             "end": self.end,
             "events": self.events,

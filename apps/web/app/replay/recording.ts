@@ -22,6 +22,7 @@ export type Entry = Omit<Row, "sessionId" | "branchId" | "schemaVersion"> & {
 export type Run = {
   id: string;
   label: string;
+  parent?: string;
   events: Entry[];
   end: number;
   checkpoints: Record<string, string>;

@@ -111,3 +111,11 @@
     gap: 10px;
   }
 }
+.research .library select[aria-label="Saved recordings"] {
+  width: 180px;
+}
+.restoring {
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 0.1s 0.12s;
+}

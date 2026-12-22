@@ -52,22 +52,21 @@ def build(cmd, progress):
     return run
 
 
-def publish(run, progress):
+def publish(run, progress, parent):
     # An imported alternative carries all baseline inputs for independent comparison.
-    parent = None
     if run.recipe.fork:
         recipe = run.recipe.model_copy(update={"fork": None, "orders": []})
         if progress:
             root = Recording.record(recipe, progress)
             parent = library.save(root)
-    return library.save(run), parent
+    return library.save(run, parent), parent
 
 
 class Cancelled(Exception):
     pass
 
 
-def stream(work, restore_parent=False):
+def stream(work, restore_parent=False, parent=None):
     stop = Event()
     tick = 0
 
@@ -83,8 +82,10 @@ def stream(work, restore_parent=False):
         try:
             recording = work(progress)
             progress(recording.end)
-            key, parent = publish(recording, progress if restore_parent else None)
-            return {"id": key, "parent": parent}
+            key, original = publish(
+                recording, progress if restore_parent else None, parent
+            )
+            return {"id": key, "parent": original}
         except Cancelled:
             return {"error": "Cancelled"}
         except (ValueError, ValidationError) as exc:
@@ -112,7 +113,10 @@ def stream(work, restore_parent=False):
 
 @router.post("")
 def create(cmd: Build):
-    return stream(lambda progress: build(cmd, progress))
+    return stream(
+        lambda progress: build(cmd, progress),
+        parent=cmd.baseline if cmd.source == "fork" else None,
+    )
 
 
 @router.post("/import")
@@ -127,7 +131,7 @@ async def load(request: Request):
 
 @router.get("")
 def recent():
-    return library.recent()
+    return library.catalog()
 
 
 def get(key):

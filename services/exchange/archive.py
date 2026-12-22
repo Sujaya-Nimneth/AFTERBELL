@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 from collections import OrderedDict
+from dataclasses import replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
@@ -80,8 +81,10 @@ class Library:
         if len(self.cache) > 4:
             self.cache.popitem(last=False)
 
-    def save(self, run):
+    def save(self, run, parent=None):
         doc = manifest(run)
+        doc["_label"] = label(run)
+        doc["parent"] = parent
         doc["points"] = {
             str(t): base64.b64encode(p.data).decode() for t, p in run.points.items()
         }
@@ -90,7 +93,7 @@ class Library:
             str(t): [
                 [name, pool.setdefault(words, len(pool))] for name, words in p.streams
             ]
-            for t, p in run.points.items()
+            for t, p in sorted(run.points.items())
         }
         doc["words"] = list(pool)
         data = canonical(doc)
@@ -104,7 +107,7 @@ class Library:
                 with NamedTemporaryFile(dir=self.path, delete=False) as f:
                     f.write(data)
                 Path(f.name).replace(target)
-            self.remember(key, run)
+            self.remember(key, replace(run, parent=parent))
         return key
 
     def get(self, key):
@@ -133,7 +136,7 @@ class Library:
                     )
                     for t, raw in doc["points"].items()
                 }
-                run = Recording(recipe, points, doc["journal"])
+                run = Recording(recipe, points, doc["journal"], doc.get("parent"))
                 run.seek(run.end)
             except (OSError, KeyError, IndexError, ValueError, TypeError) as e:
                 raise ValueError("Missing, corrupt or incompatible recording") from e
@@ -145,3 +148,21 @@ class Library:
             self.path.glob("*.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True
         )
         return [p.stem for p in paths[:40] if re.fullmatch("[a-f0-9]{64}", p.stem)]
+
+    def catalog(self):
+        # The canonical first field is a short, server-generated label.
+        # Read only the prefix, without loading every archive into the cache.
+        items = []
+        for key in self.recent():
+            name = "Recording"
+            try:
+                with (self.path / (key + ".json")).open("rb") as f:
+                    head = f.read(256).decode()
+                if head.startswith('{"_label":'):
+                    name, _ = json.JSONDecoder().raw_decode(head[len('{"_label":') :])
+                    if not isinstance(name, str):
+                        name = "Unknown"
+            except (OSError, ValueError):
+                name = "Unreadable"
+            items.append({"id": key, "label": name})
+        return items
