@@ -1,0 +1,77 @@
+import json
+
+import pytest
+import timeline
+from archive import Library, export, imported
+from checkpoint import canonical, digest
+from desktop import app
+from fastapi.testclient import TestClient
+from replay import Recipe, Recording
+from test_simulation import order
+
+
+def test_corruption(tmp_path):
+    run = Recording.record(Recipe())
+    store = Library(tmp_path)
+    key = store.save(run)
+    raw = export(run)
+    assert imported(raw).log == run.log
+    for change in ["model", "version", "journal", "hashes"]:
+        data = json.loads(raw)
+        d = data["recording"]
+        if change == "model":
+            d["recipe"]["model"] = "unknown"
+        elif change == "version":
+            data["version"] = 2
+        elif change == "journal":
+            d["journal"]["events"][0]["tick"] = 3
+        else:
+            d["hashes"]["60"] = "wrong"
+        data["digest"] = digest(d)
+        with pytest.raises(ValueError):
+            imported(canonical(data))
+    fresh = Library(tmp_path)
+    assert fresh.recent() == [key]
+    assert fresh.get(key).seek(660).book == run.seek(660).book
+    (tmp_path / (key + ".json")).write_bytes(b"{}")
+    with pytest.raises(ValueError):
+        Library(tmp_path).get(key)
+
+
+def last(res):
+    res.raise_for_status()
+    return json.loads(res.text.splitlines()[-1])
+
+
+def test_api(tmp_path, monkeypatch):
+    monkeypatch.setattr(timeline, "library", Library(tmp_path))
+    client = TestClient(app)
+    session = client.post("/api/market", json={}).json()["sessionId"]
+    client.post(
+        "/api/market/" + session + "/orders", json=order("myBid", "buy", 1).model_dump()
+    ).raise_for_status()
+    path = "/api/replay"
+    key = last(client.post(path, json={"source": "live", "interval": 90}))["id"]
+    url = path + "/" + key
+    assert client.get(url + "/seek?tick=1").json()["visitorOrders"][0]["id"] == "myBid"
+    assert client.get(url + "/seek?tick=0&event=700").status_code == 422
+    branch = last(
+        client.post(
+            path,
+            json={
+                "source": "fork",
+                "baseline": key,
+                "fork": {"tick": 659, "change": "halt off"},
+            },
+        )
+    )["id"]
+    assert client.get(path + "/" + branch + "/seek?tick=660").json()["halted"] is False
+    assert client.get(url + "/seek?tick=660").json()["halted"]
+    data = client.get(path + "/" + branch + "/export").content
+    assert last(client.post(path + "/import", content=data)) == {
+        "id": branch,
+        "parent": key,
+    }
+    assert "error" in last(client.post(path + "/import", content=b"{}"))
+    assert client.get(path).json() == [branch, key]
+    assert client.get("/api/market").json()["tick"] == 0
