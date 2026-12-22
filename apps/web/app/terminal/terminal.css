@@ -522,6 +522,12 @@
   pointer-events: none;
   top: -4px;
 }
+.terminal .railLine .freezeMark {
+  background: var(--ask);
+  height: 22px;
+  width: 4px;
+  transform: translateX(-50%);
+}
 .terminal .railLine .branchMark {
   background: #93baff;
   top: 8px;

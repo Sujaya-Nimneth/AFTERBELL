@@ -108,14 +108,14 @@ export default function Terminal() {
       </main>
     );
   const change = (s.last ?? 10000) - 10000;
-  const next = s.complete
-    ? "Reset to replay"
-    : s.halted
-      ? "Reopens " + time(s.haltUntil)
-      : shock && s.tick < shock.tick
-        ? "Shock in " + (shock.tick - s.tick) + "s"
-        : s.frozen
-          ? "Reset session"
+  const next = s.frozen
+    ? "Reset session"
+    : s.complete
+      ? "Reset to replay"
+      : s.halted
+        ? "Reopens " + time(s.haltUntil)
+        : shock && s.tick < shock.tick
+          ? "Shock in " + (shock.tick - s.tick) + "s"
           : d.events[d.cursor]
             ? "Next · " + d.events[d.cursor].kind
             : d.isLive
@@ -313,6 +313,16 @@ export default function Terminal() {
               (e, i) =>
                 e && <i key={i} style={{ left: (e.tick / end) * 100 + "%" }} />,
             )}
+            {s.frozen && (
+              <i
+                className="freezeMark"
+                role="img"
+                aria-label={
+                  "Market frozen at " + time(s.tick) + " · " + s.frozen.field
+                }
+                style={{ left: (s.tick / end) * 100 + "%" }}
+              />
+            )}
             {fork && (
               <i
                 className="branchMark"
@@ -324,7 +334,7 @@ export default function Terminal() {
               type="range"
               min={0}
               max={end}
-              disabled={locked || (d.isLive && !s.tick)}
+              disabled={locked || !!s.frozen || (d.isLive && !s.tick)}
               value={tick}
               aria-valuetext={time(tick)}
               style={{

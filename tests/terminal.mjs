@@ -200,6 +200,34 @@ try {
   await click("Cancel buy 1 @ $1.00");
   await button("Cancel buy 1 @ $1.00").waitFor({ state: "detached" });
   assert.equal((await snapshot()).visitorOrders.length, 0);
+  // Inject a failure notification into this tab only. The API has no fault switch.
+  const healthy = await snapshot();
+  const frozen = { field: "conservation" };
+  socket.send(
+    JSON.stringify({
+      ...healthy,
+      frozen,
+      sequence: healthy.sequence + 1,
+      events: [
+        {
+          kind: "frozen",
+          tick: healthy.tick,
+          trace: frozen,
+          commandId: null,
+          sessionId: healthy.sessionId,
+          branchId: healthy.branchId,
+          schemaVersion: healthy.schemaVersion,
+          sequence: healthy.sequence + 1,
+        },
+      ],
+    }),
+  );
+  await page
+    .getByRole("img", { name: /Market frozen at .*conservation/ })
+    .waitFor();
+  assert.ok(await button("Buy HBR").isDisabled());
+  assert.ok(await page.getByLabel("Seek time").isDisabled());
+  assert.deepEqual(await snapshot(), healthy);
   await click("Reset");
   await click("Reset live market");
   await see("Connected");
