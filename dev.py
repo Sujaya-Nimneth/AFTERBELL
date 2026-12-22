@@ -19,7 +19,7 @@ try:
                 ".venv/bin/python",
                 "-m",
                 "uvicorn",
-                "api:app",
+                "desktop:app",
                 "--app-dir",
                 "../..",
                 "--host",

@@ -1,76 +1,78 @@
-# AFTERBELL · Phase 4 · 2026-12-21
+# AFTERBELL · Phase 5 · 2026-12-22
 
-Stop here until the user explicitly approves Phase 5. Recommended reasoning
-level **Extra High**. Read AFTERBELL_BUILD_PROMPT.md and this file in full.
-Check the remote merge state and start on the existing testing-main branch.
-The user's push and checked merge exception was for Phase 4 only.
+Phase 5 implemented and validated locally. Stop until the user explicitly
+approves Phase 6. Recommended Astra **High**, then **Medium** for polish.
+Read AFTERBELL_BUILD_PROMPT.md and this file in full. The master brief is
+local and intentionally ignored by Git. Check the Phase 5 PR and remote
+branches before continuing. The user's checked push and merge exception
+is for Phase 5 only. Keep testing-main.
 
-## Run and reproduce
+## Run and demonstrate
 
-- At the repository root run `make setup`, then `make dev`. The frontend
-  listens on http://127.0.0.1:3000 and the API on 127.0.0.1 port 8000.
-  Ctrl+C stops both. Ten shares at / retains its independent $2,000 and
-  ten shares. Reset, Run example and Cancel remainder give fills of 7
-  and 3 and release B's remaining $404.
-- Open http://127.0.0.1:3000/shock. Use Flash crash, seed 941, 32 agents,
-  shock 660, quantity 400, threshold 700 bp, no extras or visitor orders.
-  Choose New session, 20× and Play. Select the 09:41 candle and Trigger · t181.
-  Four makers withdrew 73 bid shares. An 80-share IOC sold 64. Event 757
-  delivered 16 to value-4 from institution-1 for $1,486.24 at $92.89.
-  The fictional halt released 16 unfilled shares, allowed cancellations
-  at 09:41:01 and reopened at 09:42:00. The low of $91.40 followed reopening.
-  The [fixture](scenarios/flash-crash.json) gives 491 commands, 844 events,
-  208 fills, 852 shares traded and $96.97 close. Normal session closed
-  at $100.02 with 767 shares traded and no halt.
+- From the repository root run `make setup`, then `make dev`. Open
+  http://127.0.0.1:3000. FastAPI listens on 127.0.0.1 port 8000. Ctrl+C
+  stops both. Ten shares at / and the live market at /shock are independent.
+- At http://127.0.0.1:3000/lab choose **Step** from c2 or **Jump to
+  first divergence**. Both sides fill 7 then 3 at $100. B receives 3
+  versus 7 on t2. Total shares are 10 versus 14, both cash totals $2,000.
+  b1 holds $404 for four remaining shares. Inspect **Why did this fail?**
+  and expand the mutation evidence. Correct c4 releases $404. The rejected
+  candidate stays frozen. Five other named faults are available.
+- At http://127.0.0.1:3000/replay start at tick 659, use **Shock** and
+  **Next event**, then **Trigger · t181** and **Reopen**. The 32-agent
+  seed 941 market withdraws 73 bid shares. At 09:41 the 80-share program
+  slice sells 64. Event 757 trades 16 at $92.89. The 7% halt lasts 60
+  seconds and releases 16 shares. **Compare without halt** forks at
+  09:40:59. The first differing receipt is #753, bot444. With and without
+  the halt the lows are both $91.40, closes $96.97 and $97.81, volumes
+  852 and 857, trade counts 208 and 215. One fictional run has no policy
+  implication. See [the full guide](docs/REPLAY.md) for orders, intervention
+  timing, accounting, API and storage limits.
 
-## Where to continue
+## Architecture
 
-[Market rules, API and accounting](docs/MARKET.md) · [Exchange](docs/MODEL.md)
-· [Performance](docs/BENCHMARKS.md) · [Proof scope](docs/PROOFS.md)
+dev.py starts desktop:app, which composes the existing api:app with lab.py
+and timeline.py. The verified engine, Rattle sources, simulation, assumptions
+and evidence inputs are unchanged. replay.py reuses Session, restores complete
+ticks and regenerates private decisions with scheduled visitor commands.
+The event inspector shows atomic command results, even within a sweep.
+checkpoint.py stores versioned, hashed state with shared MT19937 words.
+archive.py writes immutable local .afterbell/v1 files. Imports re-execute
+bounded JSON journals and verify canonical hashes before saving. The four-run
+cache and recent list of 40 do not remove older files. The UI is in
+apps/web/app/lab and replay. Replay supports Python reference sessions,
+one intervention per alternative and up to 128 additional visitor commands.
+Live capture continues to the 780-second close assuming no new visitor input.
 
-In services/exchange, agents.py owns private seeded streams and decisions.
-simulation.py sequences public news, funded orders, halt and reopening.
-engine.py commits the triggering fill before releasing the remainder.
-analytics.py marks portfolios at executions. live.py serializes commands
-and integer ticks. apps/web/app/shock/feed.ts recovers WebSocket gaps via
-HTTP. One market is shared in memory alongside Ten shares. Each owns its
-kernel. Sessions stop at 780 seconds, 1,024 accepted commands or 4,096
-receipts. Reproduction assumes the same runtime, inputs and command ticks.
-The Phase 5 starting point after approval is Experiment A. Isolate the
-pre-c3 fork from Ten shares and reject the faulty candidate before commit.
-There is no persistent replay, branch editor or fault injection UI yet.
+## Evidence and checks
 
-## Evidence
+- Frozen setup, `make test` (209 Python tests and strict TypeScript),
+  `make build`, Ruff, Prettier and Git whitespace checks passed. With the
+  app running in an idle session, `make smoke`, `make market-smoke` and
+  `make replay-smoke` passed in development and production Chrome. The
+  first two reset live markets. The third writes ignored test-results PNGs.
+  Initial label and icon checks were fixed and rerun.
+- A separate sweep matched all 781 state hashes and snapshots, then
+  inspected 844 event boundaries. Default final SHA-256
+  `f8493ea9913eb6acb96aeea3dd1e79876c5cc51f796d2616c0ff667d1f212b2b`.
+  A three-cent visitor bid in the no-halt regression actually fills at
+  tick 660. The later cancellation correctly returns CLOSED_ORDER.
+- `make benchmark` and `make replay-benchmark` passed on the 16 GiB M2.
+  Median seek and inspection 13.02 ms, fork through close 65.54 ms,
+  6,811 events/s, 43.7 MiB peak benchmark RSS. [Measurements](docs/BENCHMARKS.md).
+- `make antt` passed 20 declarations with zero holes and detected the
+  requested-credit mutation. `make portable-kernel` matched the complete
+  archived Linux differential result, including 12,800 commands and the
+  844-event shock. Rust is conventional evidence. Mac `make rattle-preflight`
+  and `make rattle-verify` exit 2 as expected on arm64. No fresh Linux run.
+  The reviewed [report](docs/evidence/rattle.json) matches the unchanged
+  input digest 163c682e9f9a. Retained compiler and binary hashes, the named
+  counterexample and three-mode HTTP log were checked. Only bounded P1–P4
+  are covered. Replay and Python ledger application are outside that proof.
+  If inputs change, use the [pinned Linux setup](verification/rattle/README.md)
+  and `make rattle-preflight && make rattle-verify && make rattle-smoke`.
+  The previous Colab runtime was released. Keep private caches out of Git.
 
-- Frozen setup, `make test` (170 Python tests and strict TypeScript),
-  `make build`, Ruff and Prettier passed. With the app running, `make smoke`
-  and `make market-smoke` passed in development and production Chrome,
-  including gap recovery, trading, cancellation, the halt and control.
-  The smokes reset shared state. Tests compared 1× and 20× events and
-  ledgers with a tick-600 order, pause and step using a controlled clock.
-  All 68 preset runs conserved $1,700,000 and 12,800 shares and reconciled
-  P&L and inventory limits. No failing seed was found.
-- `make benchmark` on the 16 GiB M2 measured 4,319 commands/s with 32
-  agents and 3,379 at the 63-agent cap plus one visitor. Peak process
-  RSS was at most 34.2 MiB. This excludes the API, rendering and Rattle.
-- On macOS arm64, `make antt` passed 20 declarations with zero holes
-  and caught the requested-quantity mutation. `make portable-kernel`
-  reproduced the Linux differential results under rustc. It supplies
-  conventional tests only. Mac Rattle preflight and verification exit 2
-  as expected. The Mac uses Python and can display the archived reports.
-- Linux x86-64 AVX2 Colab passed preflight, 170 tests, a clean Rattle build
-  (640.269 s), exact rejection of the bad buyer credit (102.400 s) and
-  differential checks (7.300 s). Python and the executable agreed on
-  12,800 commands across ten seeds, 256 boundary groups, 12 malformed
-  frames and the full shock. Reference, Compare and Rattle passed the
-  780-step HTTP comparison and Ten shares retries. The production proof
-  dialog was checked again after archiving. The VM was released.
-- [Pinned Linux setup](verification/rattle/README.md) then
-  `make rattle-preflight && make rattle-verify && make rattle-smoke`.
-  On Colab, missing ensurepip required installing pinned uv into a temporary
-  directory with pip. The manual GitHub workflow needs a trusted runner.
-  Keep the two reviewed JSON reports under docs/evidence. Recheck them
-  when inputs change. The ignored .tools/phase3/hbr-compiler-3237c14
-  matches the recorded compiler hash. Logs and binaries stay private.
-  Only P1–P4 are proved under the documented assumptions. The simulator,
-  book orchestration and delivery have conventional regression coverage.
+After approval only, start Phase 6 by checking the Phase 5 gate, then
+integrate the market-first terminal and forensic replay at the specified
+desktop and mobile widths. Preserve the independent Python and Linux claims.

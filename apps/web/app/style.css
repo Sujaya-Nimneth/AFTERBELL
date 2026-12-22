@@ -1079,3 +1079,11 @@ dialog .provenance {
 .switch-scenario:hover {
   text-decoration: underline;
 }
+@media (max-width: 1130px) {
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 10px;
+    row-gap: 8px;
+  }
+}

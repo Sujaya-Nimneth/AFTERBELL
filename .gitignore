@@ -17,3 +17,4 @@ AFTERBELL_BUILD_PROMPT.md
 verification/rattle/bazel-*
 verification/rattle/MODULE.bazel.lock
 verification/rattle/.evidence/
+.afterbell/
