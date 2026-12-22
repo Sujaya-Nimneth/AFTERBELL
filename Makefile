@@ -85,3 +85,7 @@ release-benchmark:
 
 render-benchmark:
 	node tests/render.mjs
+
+.PHONY: stress
+stress:
+	$(EXCHANGE)/.venv/bin/python $(EXCHANGE)/stress.py

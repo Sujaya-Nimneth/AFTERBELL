@@ -25,7 +25,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install locked dependencies, check formatting and run tests
-        run: make setup lint test
+        run: make setup lint test stress
       - name: Check the portable Rust adapter (no proof)
         run: make portable-kernel
       - name: Build the production frontend
