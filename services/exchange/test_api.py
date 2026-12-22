@@ -192,3 +192,32 @@ def test_compare_freeze_survives_reads_and_aborts_later_commands(monkeypatch):
         client.post("/api/kernel", json={"mode": "reference"}).json()["frozen"] is None
     )
     assert post(ask).status_code == 200
+
+
+def test_browser_boundaries_and_streamed_body_limit():
+    from local_only import MAX_REQUEST
+    from starlette.websockets import WebSocketDisconnect
+
+    before = post(ask).json()
+    foreign = {"origin": "https://example.invalid"}
+    assert client.post("/api/reset", headers=foreign).status_code == 403
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/api/market/x/stream", headers=foreign),
+    ):
+        pytest.fail("foreign socket accepted")
+    assert (
+        client.get("/api/snapshot", headers={"host": "example.invalid"}).status_code
+        == 400
+    )
+    assert (
+        client.post("/api/reset", content=iter([b"x" * MAX_REQUEST, b"y"])).status_code
+        == 413
+    )
+    assert read() == before
+    assert (
+        client.post(
+            "/api/reset", headers={"origin": "http://127.0.0.1:3000"}
+        ).status_code
+        == 200
+    )

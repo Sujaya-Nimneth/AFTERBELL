@@ -1,0 +1,43 @@
+name: Portable checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies, check formatting and run tests
+        run: make setup lint test stress
+      - name: Check the portable Rust adapter (no proof)
+        run: make portable-kernel
+      - name: Build the production frontend
+        run: make build
+      - name: Install Chromium
+        working-directory: apps/web
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Exercise all browser scenarios on loopback
+        run: |
+          .tools/bin/python dev.py --production &
+          pair=$!
+          trap 'kill "$pair" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:8000/api/snapshot -o /dev/null
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3000/ -o /dev/null
+          make browser-test

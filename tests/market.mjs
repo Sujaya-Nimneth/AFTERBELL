@@ -24,13 +24,14 @@ try {
     page.getByText(text, { exact: true }).first().waitFor({ timeout });
   const root = "http://127.0.0.1:3000";
   await page.request.post(root + "/api/market", { data: {} });
-  // Corrupt a single transport sequence, then forward the real stream untouched.
+  // Send malformed JSON and a sequence gap, then forward the real stream untouched.
   let connections = 0;
   await page.routeWebSocket(/\/api\/market\/.*\/stream/, (socket) => {
     const server = socket.connectToServer();
-    const first = ++connections === 1;
+    const attempt = ++connections;
     server.onMessage((message) => {
-      if (!first) return socket.send(message);
+      if (attempt === 1) return socket.send("{");
+      if (attempt > 2) return socket.send(message);
       const frame = JSON.parse(message);
       socket.send(JSON.stringify({ ...frame, sequence: frame.sequence + 1 }));
     });
@@ -38,7 +39,16 @@ try {
   await page.goto(root + "/ten");
   await page.getByRole("link", { name: /09:41 Shock/ }).click();
   await see("Connected");
-  assert.ok(connections >= 2);
+  assert.ok(connections >= 3);
+  await page.getByText("How the agents trade").click();
+  await see("maker × 4");
+  await page.getByText("How the agents trade").click();
+  await page.getByLabel("Limit $").fill("1.001");
+  await button("Place limit").click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /two decimals/ })
+    .waitFor();
   await page.getByLabel("Limit $").fill("1.00");
   await button("Place limit").click();
   await button("Cancel buy 1 @ $1.00").click();
@@ -74,7 +84,9 @@ try {
     await page.locator(".flow").innerText(),
     /maker-1 withdrew 22 bid shares/,
   );
-  await page.screenshot({ path: "test-results/shock.png" });
+  await page.getByText("How the agents trade").click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "test-results/shock.png", fullPage: true });
   await page.reload();
   await see("Connected");
   await button("Trigger · t181").click();

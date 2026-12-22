@@ -15,6 +15,17 @@ const root = "http://127.0.0.1:3000";
 const page = await browser.newPage({ reducedMotion: "reduce" });
 page.setDefaultTimeout(8000);
 const errors = [];
+const external = [];
+function checkDestination(url) {
+  const { hostname, protocol } = new URL(url);
+  if (
+    ["http:", "https:", "ws:", "wss:"].includes(protocol) &&
+    hostname !== "127.0.0.1"
+  )
+    external.push(hostname);
+}
+page.on("request", (request) => checkDestination(request.url()));
+page.on("websocket", (socket) => checkDestination(socket.url()));
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (msg) => {
   if (msg.type() === "error") errors.push(msg.text());
@@ -61,11 +72,47 @@ await page.routeWebSocket(/\/api\/market\/.*\/stream/, (client) => {
 try {
   await page.request.post(root + "/api/market", { data: {} });
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Delay just the initial recording stream, then return the worker's busy response.
+  // Retry must run the actual exchange and restore the interactive terminal.
+  let unblock;
+  const gate = new Promise((resolve) => {
+    unblock = resolve;
+  });
+  await page.route(
+    root + "/api/replay",
+    async (route) => {
+      await gate;
+      await route.fulfill({
+        contentType: "application/x-ndjson",
+        body:
+          JSON.stringify({ error: "Replay workers busy. Try again shortly." }) +
+          "\n",
+      });
+    },
+    { times: 1 },
+  );
   await page.goto(root);
+  await page.getByText(/Loading market/).waitFor();
+  unblock();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /Replay workers busy/ })
+    .waitFor();
+  await click("Retry");
   await see("Connected");
   await see("09:40:59");
   await page.getByRole("img", { name: /Open .* High .* Volume/ }).waitFor();
   await shot("terminal-1440");
+  const tape = page
+    .getByRole("table", { name: "Trade tape" })
+    .locator("tbody tr");
+  assert.equal(await tape.count(), 64);
+  const top = await tape.first().innerText();
+  await click("Older");
+  assert.notEqual(await tape.first().innerText(), top);
+  await click("Newer");
+  assert.equal(await tape.first().innerText(), top);
+  await page.mouse.click(3, 3);
   await page.keyboard.press("Space");
   await see("Halted");
   await page.keyboard.press("Space");
@@ -153,6 +200,34 @@ try {
   await click("Cancel buy 1 @ $1.00");
   await button("Cancel buy 1 @ $1.00").waitFor({ state: "detached" });
   assert.equal((await snapshot()).visitorOrders.length, 0);
+  // Inject a failure notification into this tab only. The API has no fault switch.
+  const healthy = await snapshot();
+  const frozen = { field: "conservation" };
+  socket.send(
+    JSON.stringify({
+      ...healthy,
+      frozen,
+      sequence: healthy.sequence + 1,
+      events: [
+        {
+          kind: "frozen",
+          tick: healthy.tick,
+          trace: frozen,
+          commandId: null,
+          sessionId: healthy.sessionId,
+          branchId: healthy.branchId,
+          schemaVersion: healthy.schemaVersion,
+          sequence: healthy.sequence + 1,
+        },
+      ],
+    }),
+  );
+  await page
+    .getByRole("img", { name: /Market frozen at .*conservation/ })
+    .waitFor();
+  assert.ok(await button("Buy HBR").isDisabled());
+  assert.ok(await page.getByLabel("Seek time").isDisabled());
+  assert.deepEqual(await snapshot(), healthy);
   await click("Reset");
   await click("Reset live market");
   await see("Connected");
@@ -165,6 +240,8 @@ try {
   await click("Candles");
   await click("Replay shock");
   await see("09:40:59");
+  await page.setViewportSize({ width: 1470, height: 956 });
+  await shot("terminal-1470");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("terminal-mobile");
   for (const tab of ["Book", "Trade", "Audit"]) {
@@ -183,6 +260,7 @@ try {
   await click("Compare without halt");
   await see("State hashes differ");
   assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
   console.log(
     "PASS · Terminal views, heatmap, atomic inspection, keys, branch orders, live orders, reconnect, empty book, experiments and reduced motion",
   );

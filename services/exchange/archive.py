@@ -3,7 +3,9 @@
 import base64
 import hashlib
 import json
+import os
 import re
+import stat
 from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
@@ -14,6 +16,7 @@ from checkpoint import Checkpoint, canonical, digest
 from replay import Recipe, Recording
 
 TRANSFER_LIMIT = 6 * 1024 * 1024
+LIBRARY_LIMIT = 512 * 1024 * 1024
 DISK_LIMIT = 32 * 1024 * 1024
 FOLDER = Path(__file__).resolve().parents[2] / ".afterbell" / "v1"
 
@@ -69,6 +72,13 @@ def label(run):
     )
 
 
+def stamp(path):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("Recording must be a regular file")
+    return info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 class Library:
     def __init__(self, path=FOLDER):
         self.path = path
@@ -76,7 +86,7 @@ class Library:
         self.lock = Lock()
 
     def remember(self, key, run):
-        self.cache[key] = run
+        self.cache[key] = (stamp(self.path / (key + ".json")), run)
         self.cache.move_to_end(key)
         if len(self.cache) > 4:
             self.cache.popitem(last=False)
@@ -103,10 +113,28 @@ class Library:
         with self.lock:
             self.path.mkdir(mode=0o700, parents=True, exist_ok=True)
             target = self.path / (key + ".json")
-            if not target.exists():
+            if target.is_symlink():
+                raise ValueError("Refusing a linked recording")
+            if target.exists():
+                if stamp(target)[1] != len(data) or target.read_bytes() != data:
+                    raise ValueError(
+                        "Existing recording is damaged. Move it aside before retrying."
+                    )
+            else:
+                used = sum(p.lstat().st_size for p in self.path.glob("*.json"))
+                if used + len(data) > LIBRARY_LIMIT:
+                    raise ValueError(
+                        "Replay library full. Move saved runs to a backup folder and retry."
+                    )
                 with NamedTemporaryFile(dir=self.path, delete=False) as f:
-                    f.write(data)
-                Path(f.name).replace(target)
+                    temporary = Path(f.name)
+                    try:
+                        f.write(data)
+                        f.flush()
+                        os.fsync(f.fileno())
+                        os.link(temporary, target)
+                    finally:
+                        temporary.unlink(missing_ok=True)
             self.remember(key, replace(run, parent=parent))
         return key
 
@@ -114,21 +142,26 @@ class Library:
         if not re.fullmatch("[a-f0-9]{64}", key):
             raise ValueError("Unknown recording")
         with self.lock:
-            if key in self.cache:
-                self.cache.move_to_end(key)
-                return self.cache[key]
             try:
-                with (self.path / (key + ".json")).open("rb") as f:
+                path = self.path / (key + ".json")
+                current = stamp(path)
+                if key in self.cache:
+                    saved, run = self.cache[key]
+                    if saved == current:
+                        self.cache.move_to_end(key)
+                        return run
+                    del self.cache[key]
+                with path.open("rb") as f:
                     data = f.read(DISK_LIMIT + 1)
                 if len(data) > DISK_LIMIT or hashlib.sha256(data).hexdigest() != key:
                     raise ValueError("Damaged recording")
-                doc = json.loads(data)
+                doc = json.loads(data, object_pairs_hook=unique)
                 recipe = Recipe.model_validate(doc["recipe"])
                 points = {
                     int(t): Checkpoint(
                         int(t),
                         doc["hashes"][t],
-                        base64.b64decode(raw),
+                        base64.b64decode(raw, validate=True),
                         tuple(
                             (name, doc["words"][i])
                             for name, i in doc.get("streams", {}).get(t, [])
@@ -138,14 +171,26 @@ class Library:
                 }
                 run = Recording(recipe, points, doc["journal"], doc.get("parent"))
                 run.seek(run.end)
-            except (OSError, KeyError, IndexError, ValueError, TypeError) as e:
+            except (
+                OSError,
+                KeyError,
+                IndexError,
+                ValueError,
+                TypeError,
+                RecursionError,
+                AttributeError,
+                RuntimeError,
+                OverflowError,
+            ) as e:
                 raise ValueError("Missing, corrupt or incompatible recording") from e
             self.remember(key, run)
             return run
 
     def recent(self):
         paths = sorted(
-            self.path.glob("*.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True
+            (p for p in self.path.glob("*.json") if not p.is_symlink() and p.is_file()),
+            key=lambda p: p.stat().st_mtime_ns,
+            reverse=True,
         )
         return [p.stem for p in paths[:40] if re.fullmatch("[a-f0-9]{64}", p.stem)]
 

@@ -79,3 +79,37 @@ def test_freeze():
     assert m.session.frozen
     with pytest.raises(HTTPException, match="Session over"):
         m.control(Control(action="play"), 0)
+
+
+def test_two_listeners_rapid_steps_then_disconnect():
+    from live import market
+
+    with TestClient(app) as client:
+        snap = client.post("/api/market", json={}).json()
+        base = "/api/market/" + snap["sessionId"]
+        for invalid in (True, 1.0, "1"):
+            assert (
+                client.post(
+                    base + "/control", json={"action": "speed", "speed": invalid}
+                ).status_code
+                == 422
+            )
+        with (
+            client.websocket_connect(base + "/stream") as a,
+            client.websocket_connect(base + "/stream") as b,
+        ):
+            assert a.receive_json() == b.receive_json() == snap
+            for _ in range(12):
+                client.post(
+                    base + "/control", json={"action": "step"}
+                ).raise_for_status()
+            expected = client.get("/api/market").json()
+            for ws in (a, b):
+                events = snap["events"].copy()
+                while True:
+                    frame = ws.receive_json()
+                    events.extend(frame["events"])
+                    if frame["tick"] == 12:
+                        break
+                assert events == expected["events"]
+    assert not market.listeners

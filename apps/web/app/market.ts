@@ -56,11 +56,11 @@ export type Snapshot = {
 
 export const owners: Owner[] = ["S", "A", "B"];
 export const names = { S: "Seller", A: "Buyer A", B: "Buyer B" };
-export const dollars = (cents: number) =>
-  (cents / 100).toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-  });
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+export const dollars = (cents: number) => usd.format(cents / 100);
 export const time = (tick: number) =>
   new Date((34200 + tick) * 1000).toISOString().slice(11, 19);
 export function parsePrice(text: string) {

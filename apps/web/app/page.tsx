@@ -108,14 +108,14 @@ export default function Terminal() {
       </main>
     );
   const change = (s.last ?? 10000) - 10000;
-  const next = s.complete
-    ? "Reset to replay"
-    : s.halted
-      ? "Reopens " + time(s.haltUntil)
-      : shock && s.tick < shock.tick
-        ? "Shock in " + (shock.tick - s.tick) + "s"
-        : s.frozen
-          ? "Reset session"
+  const next = s.frozen
+    ? "Reset session"
+    : s.complete
+      ? "Reset to replay"
+      : s.halted
+        ? "Reopens " + time(s.haltUntil)
+        : shock && s.tick < shock.tick
+          ? "Shock in " + (shock.tick - s.tick) + "s"
           : d.events[d.cursor]
             ? "Next · " + d.events[d.cursor].kind
             : d.isLive
@@ -313,6 +313,16 @@ export default function Terminal() {
               (e, i) =>
                 e && <i key={i} style={{ left: (e.tick / end) * 100 + "%" }} />,
             )}
+            {s.frozen && (
+              <i
+                className="freezeMark"
+                role="img"
+                aria-label={
+                  "Market frozen at " + time(s.tick) + " · " + s.frozen.field
+                }
+                style={{ left: (s.tick / end) * 100 + "%" }}
+              />
+            )}
             {fork && (
               <i
                 className="branchMark"
@@ -324,7 +334,7 @@ export default function Terminal() {
               type="range"
               min={0}
               max={end}
-              disabled={locked || (d.isLive && !s.tick)}
+              disabled={locked || !!s.frozen || (d.isLive && !s.tick)}
               value={tick}
               aria-valuetext={time(tick)}
               style={{
@@ -340,13 +350,14 @@ export default function Terminal() {
             <small>{time(0)}</small>
             <div className="spacer" />
             {fork && (
-              <button onClick={() => d.go(fork.tick)}>
+              <button disabled={locked} onClick={() => d.go(fork.tick)}>
                 <GitFork />
                 Fork
               </button>
             )}
             {shock && (
               <button
+                disabled={locked}
                 onClick={() => {
                   d.select(shock);
                   panel("Trade");
@@ -357,13 +368,13 @@ export default function Terminal() {
               </button>
             )}
             {trigger && (
-              <button onClick={() => choose(trigger)}>
+              <button disabled={locked} onClick={() => choose(trigger)}>
                 <i className="offline" />
                 First halt
               </button>
             )}
             {reopen && (
-              <button onClick={() => d.select(reopen)}>
+              <button disabled={locked} onClick={() => d.select(reopen)}>
                 <i />
                 Reopen
               </button>

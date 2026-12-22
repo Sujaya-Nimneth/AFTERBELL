@@ -198,3 +198,66 @@ def test_non_default_seed_and_empty_intervals():
     assert s.snapshot()["ohlc"]["high"] == max(f["priceCents"] for f in s.book.fills)
     idle = run(Session(Scenario(preset="Normal session", mix={"value": 1})))
     assert idle.snapshot()["bars"] == [] and idle.snapshot()["ohlc"] is None
+
+
+def test_interrupted_analytics_cannot_publish_a_partial_trade(monkeypatch):
+    from analytics import Analytics
+    from checkpoint import state_hash
+
+    s = Session(Scenario(preset="Normal session", mix={"noise": 1}))
+    s.submit(order("offer", "sell", 9300, 3, "noise-1"))
+    before = state_hash(s)
+    command = order("trigger", "buy", 10000, 5)
+    original = Analytics.record
+
+    def interrupted(self, *args):
+        original(self, *args)
+        raise InterruptedError("after recording")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Analytics, "record", interrupted)
+        with pytest.raises(InterruptedError):
+            s.submit(command)
+    assert state_hash(s) == before
+    s.submit(command)
+    assert s.halted and s.book.volume == 3 and len(s.stats.bars) == 1
+    assert [e["kind"] for e in s.events[-4:]] == ["limit", "fill", "halt", "release"]
+
+
+@pytest.mark.parametrize("seed", [7, 29, 53, 97])
+def test_reprice_every_account_and_minute_from_fills(seed):
+    s = run(Session(Scenario(seed=seed)))
+    balances = {name: [b.freeCash, b.freeShares] for name, b in s.opening.items()}
+    bars = {}
+    trades = [e for e in s.events if e["kind"] == "fill"]
+    assert [e["fill"] for e in trades] == s.book.fills
+    for event in trades:
+        fill = event["fill"]
+        price, qty = fill["priceCents"], fill["qty"]
+        for side, sign in [("buyer", 1), ("seller", -1)]:
+            b = balances[event[side]]
+            b[0] -= sign * price * qty
+            b[1] += sign * qty
+        bars.setdefault(event["tick"] // 60 * 60, []).append((price, qty))
+    report = s.snapshot()
+    for row in report["ranks"]:
+        name = row["name"]
+        cash, shares = balances[name]
+        assert cash == row["freeCash"] + row["heldCash"]
+        assert shares == row["freeShares"] + row["heldShares"]
+        assert row["value"] == cash + shares * report["last"]
+        opening = s.opening[name]
+        pnl = row["value"] - opening.freeCash - opening.freeShares * 10000
+        assert pnl == row["pnl"] == row["realized"] + row["unrealized"]
+    assert report["volume"] == sum(t["fill"]["qty"] for t in trades)
+    assert len(report["bars"]) == len(bars)
+    for bar in report["bars"]:
+        prices, sizes = zip(*bars[bar["tick"]])
+        assert bar == {
+            "tick": bar["tick"],
+            "open": prices[0],
+            "high": max(prices),
+            "low": min(prices),
+            "close": prices[-1],
+            "volume": sum(sizes),
+        }

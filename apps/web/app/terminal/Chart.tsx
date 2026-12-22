@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartCandlestick, Grid2x2 } from "lucide-react";
 import { time, dollars } from "../market";
 import { Entry } from "../replay/recording";
@@ -65,9 +65,31 @@ export function Chart({
   }, []);
   const w = Math.max(100, width - 72),
     h = Math.max(100, height - 34);
-  const prints = d.visible.filter((e) => e.fill);
-  const bars = candles(prints, interval);
-  const cols = [...d.columns.filter((c) => c.tick < s.tick), s];
+  const prints = useMemo(() => d.visible.filter((e) => e.fill), [d.visible]);
+  const bars = useMemo(() => candles(prints, interval), [prints, interval]);
+  const { cols, levels, positions, maxDepth } = useMemo(() => {
+    const cols = heat ? [...d.columns.filter((c) => c.tick < s.tick), s] : [];
+    const prices = new Set<number>();
+    let maxDepth = 1;
+    if (heat) {
+      for (const c of cols) {
+        for (const side of [c.bids, c.asks]) {
+          for (const [p, q] of side) {
+            prices.add(p);
+            maxDepth = Math.max(maxDepth, q);
+          }
+        }
+      }
+      for (const e of prints) prices.add(e.fill!.priceCents);
+    }
+    const levels = [...prices].sort((a, b) => b - a);
+    return {
+      cols,
+      levels,
+      positions: new Map(levels.map((p, i) => [p, i])),
+      maxDepth,
+    };
+  }, [d.columns, heat, s, prints]);
   const end = Math.max(60, Math.ceil((s.tick + 1) / interval) * interval);
   const x = (tick: number) => 12 + (tick / end) * w;
   const span = (interval / end) * w;
@@ -78,22 +100,12 @@ export function Chart({
     ? bars.find((b) => b.tick === Math.floor(pointer / interval) * interval)
     : bars.at(-1);
   const col = cols.findLast((c) => c.tick <= pointer && pointer - c.tick < 5);
-  const levels = [
-    ...new Set([
-      ...cols.flatMap((c) => [...c.bids, ...c.asks].map(([p]) => p)),
-      ...prints.map((e) => e.fill!.priceCents),
-    ]),
-  ].sort((a, b) => b - a);
   const stride = h / Math.max(levels.length, 1);
-  const row = (p: number) => 10 + stride * (levels.indexOf(p) + 0.5);
+  const row = (p: number) => 10 + stride * (positions.get(p)! + 0.5);
   const level = hover ? levels[Math.floor((hover.y - 10) / stride)] : undefined;
   const bid = col?.bids.find(([p]) => p === level),
     ask = col?.asks.find(([p]) => p === level);
   const cell = bid ?? ask;
-  const maxDepth = Math.max(
-    1,
-    ...cols.flatMap((c) => [...c.bids, ...c.asks].map(([, q]) => q)),
-  );
   const hi = Math.max(...bars.map((b) => b.high)),
     lo = Math.min(...bars.map((b) => b.low));
   const delta = Math.max(1, Math.ceil((hi - lo) / 6));
@@ -128,6 +140,132 @@ export function Chart({
   const labels = Math.max(2, Math.floor(w / 54));
   const spacing = end <= 120 ? 30 : Math.ceil(end / labels / 60) * 60;
   const empty = heat ? !levels.length : !bars.length;
+  // Crosshairs and readouts change on each pointer move. The book and bars do not.
+  const plot = useMemo(
+    () => (
+      <>
+        {Array.from(
+          { length: Math.ceil(end / spacing) },
+          (_, i) => i * spacing,
+        ).map((t) => (
+          <g key={t}>
+            <path d={"M" + x(t) + " 8V" + (h + 10)} stroke="var(--grid)" />
+            <text x={Math.max(6, x(t) - 17)} y={height - 5}>
+              {time(t).slice(0, spacing === 30 ? 8 : 5)}
+            </text>
+          </g>
+        ))}
+        {heat ? (
+          <>
+            {levels.map(
+              (p, i) =>
+                i % Math.ceil(18 / stride) === 0 && (
+                  <text key={p} x={width - 6} textAnchor="end" y={row(p) + 3}>
+                    {price(p)}
+                  </text>
+                ),
+            )}
+            {cols.map((c, i) => (
+              <g key={c.tick}>
+                {[c.bids, c.asks].map((side, k) =>
+                  side.map(([p, q]) => (
+                    <rect
+                      key={p}
+                      x={x(c.tick)}
+                      y={row(p) - stride / 2}
+                      width={Math.max(
+                        1,
+                        x(Math.min(cols[i + 1]?.tick ?? end, c.tick + 5)) -
+                          x(c.tick),
+                      )}
+                      height={Math.max(0.7, stride - 0.4)}
+                      fill={k ? down : up}
+                      opacity={0.12 + 0.82 * Math.sqrt(q / maxDepth)}
+                    />
+                  )),
+                )}
+              </g>
+            ))}
+            {prints.map((e) => (
+              <circle
+                key={e.sequence}
+                cx={x(e.tick)}
+                cy={row(e.fill!.priceCents)}
+                r={2.7}
+                fill="white"
+                stroke="#12171a"
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  choose(e);
+                }}
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            {Array.from({ length: 9 }, (_, i) => top - i * delta).map((p) => (
+              <g key={p}>
+                <path d={"M12 " + y(p) + "h" + w} stroke="var(--grid)" />
+                {Math.abs(y(p) - y(s.last!)) > 16 && (
+                  <text textAnchor="end" x={width - 7} y={y(p) + 4}>
+                    {price(p)}
+                  </text>
+                )}
+              </g>
+            ))}
+            {bars.map((b) => {
+              const color = b.close >= b.open ? up : down,
+                cx = x(b.tick) + span / 2,
+                bw = Math.min(22, Math.max(1.6, span * 0.67)),
+                vol = (h * 0.16 * b.qty) / max;
+              return (
+                <g key={b.tick} fill={color}>
+                  <path
+                    d={"M" + cx + " " + y(b.high) + "V" + y(b.low)}
+                    stroke={color}
+                    strokeWidth={1.25}
+                  />
+                  <rect
+                    x={cx - bw / 2}
+                    y={Math.min(y(b.open), y(b.close)) - 1}
+                    width={bw}
+                    height={Math.max(2, Math.abs(y(b.close) - y(b.open)) + 1)}
+                    rx={0.65}
+                  />
+                  <rect
+                    x={cx - bw / 2}
+                    width={bw}
+                    y={h + 10 - vol}
+                    height={vol}
+                    opacity={0.46}
+                  />
+                </g>
+              );
+            })}
+            <text x="15" y={h * 0.82 + 10}>
+              Volume
+            </text>
+            <g
+              transform={"translate(0 " + y(s.last!) + ")"}
+              fill={s.last! >= 10000 ? up : down}
+            >
+              <path
+                d={"M12 0h" + w}
+                stroke={s.last! >= 10000 ? up : down}
+                opacity=".6"
+                strokeDasharray="4 4"
+              />
+              <rect x={w + 12} y="-10" width="59" height="20" rx="3" />
+              <text className="priceTag" x={w + 41} textAnchor="middle" y="4">
+                {price(s.last!)}
+              </text>
+            </g>
+          </>
+        )}
+      </>
+    ),
+    [bars, cols, prints, s, heat, interval, width, height, choose],
+  );
   return (
     <section className="chartPane">
       <div className="paneHead">
@@ -228,139 +366,7 @@ export function Chart({
               }
             }}
           >
-            {Array.from(
-              { length: Math.ceil(end / spacing) },
-              (_, i) => i * spacing,
-            ).map((t) => (
-              <g key={t}>
-                <path d={"M" + x(t) + " 8V" + (h + 10)} stroke="var(--grid)" />
-                <text x={Math.max(6, x(t) - 17)} y={height - 5}>
-                  {time(t).slice(0, spacing === 30 ? 8 : 5)}
-                </text>
-              </g>
-            ))}
-            {heat ? (
-              <>
-                {levels.map(
-                  (p, i) =>
-                    i % Math.ceil(18 / stride) === 0 && (
-                      <text
-                        key={p}
-                        x={width - 6}
-                        textAnchor="end"
-                        y={row(p) + 3}
-                      >
-                        {price(p)}
-                      </text>
-                    ),
-                )}
-                {cols.map((c, i) => (
-                  <g key={c.tick}>
-                    {[c.bids, c.asks].map((side, k) =>
-                      side.map(([p, q]) => (
-                        <rect
-                          key={p}
-                          x={x(c.tick)}
-                          y={row(p) - stride / 2}
-                          width={Math.max(
-                            1,
-                            x(Math.min(cols[i + 1]?.tick ?? end, c.tick + 5)) -
-                              x(c.tick),
-                          )}
-                          height={Math.max(0.7, stride - 0.4)}
-                          fill={k ? down : up}
-                          opacity={0.12 + 0.82 * Math.sqrt(q / maxDepth)}
-                        />
-                      )),
-                    )}
-                  </g>
-                ))}
-                {prints.map((e) => (
-                  <circle
-                    key={e.sequence}
-                    cx={x(e.tick)}
-                    cy={row(e.fill!.priceCents)}
-                    r={2.7}
-                    fill="white"
-                    stroke="#12171a"
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      choose(e);
-                    }}
-                  />
-                ))}
-              </>
-            ) : (
-              <>
-                {Array.from({ length: 9 }, (_, i) => top - i * delta).map(
-                  (p) => (
-                    <g key={p}>
-                      <path d={"M12 " + y(p) + "h" + w} stroke="var(--grid)" />
-                      {Math.abs(y(p) - y(s.last!)) > 16 && (
-                        <text textAnchor="end" x={width - 7} y={y(p) + 4}>
-                          {price(p)}
-                        </text>
-                      )}
-                    </g>
-                  ),
-                )}
-                {bars.map((b) => {
-                  const color = b.close >= b.open ? up : down,
-                    cx = x(b.tick) + span / 2,
-                    bw = Math.min(22, Math.max(1.6, span * 0.67)),
-                    vol = (h * 0.16 * b.qty) / max;
-                  return (
-                    <g key={b.tick} fill={color}>
-                      <path
-                        d={"M" + cx + " " + y(b.high) + "V" + y(b.low)}
-                        stroke={color}
-                        strokeWidth={1.25}
-                      />
-                      <rect
-                        x={cx - bw / 2}
-                        y={Math.min(y(b.open), y(b.close)) - 1}
-                        width={bw}
-                        height={Math.max(
-                          2,
-                          Math.abs(y(b.close) - y(b.open)) + 1,
-                        )}
-                        rx={0.65}
-                      />
-                      <rect
-                        x={cx - bw / 2}
-                        width={bw}
-                        y={h + 10 - vol}
-                        height={vol}
-                        opacity={0.46}
-                      />
-                    </g>
-                  );
-                })}
-                <text x="15" y={h * 0.82 + 10}>
-                  Volume
-                </text>
-                <g
-                  transform={"translate(0 " + y(s.last!) + ")"}
-                  fill={s.last! >= 10000 ? up : down}
-                >
-                  <path
-                    d={"M12 0h" + w}
-                    stroke={s.last! >= 10000 ? up : down}
-                    opacity=".6"
-                    strokeDasharray="4 4"
-                  />
-                  <rect x={w + 12} y="-10" width="59" height="20" rx="3" />
-                  <text
-                    className="priceTag"
-                    x={w + 41}
-                    textAnchor="middle"
-                    y="4"
-                  >
-                    {price(s.last!)}
-                  </text>
-                </g>
-              </>
-            )}
+            {plot}
             {cursorX !== undefined && (
               <path
                 stroke="var(--gold)"

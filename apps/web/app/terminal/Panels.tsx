@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -377,25 +377,37 @@ export function Audit({
   tab,
   change,
 }: { tab: string; change: (tab: string) => void } & Props) {
-  const rows = d.visible.slice().reverse();
-  const tape = rows.filter((e) => e.fill);
+  const rows = useMemo(() => d.visible.slice().reverse(), [d.visible]);
+  const [owner, filter] = useState("");
+  const involved = (e: Entry, name: string) =>
+    e.owner === name || e.buyer === name || e.seller === name;
+  const include = (e: Entry) => !owner || involved(e, owner);
+  const tape =
+    tab === "Trade tape" ? rows.filter((e) => e.fill && include(e)) : [];
   const holds = useHolds(s, tab === "Ledger", d.run?.id);
   // Only attach a reservation to the originating command in the visible prefix.
-  const ledger = rows.flatMap((e) => {
-    const hold =
-      e.commandId && (e.kind === "limit" || e.kind === "market")
-        ? holds?.holds.get(e.commandId)
-        : undefined;
-    const posting = e.posting ?? hold;
-    return (e.postings ?? (posting ? [posting] : [])).map((p) => ({ p, e }));
-  });
+  const ledger =
+    tab !== "Ledger"
+      ? []
+      : rows.flatMap((e) => {
+          const hold =
+            e.commandId && (e.kind === "limit" || e.kind === "market")
+              ? holds?.holds.get(e.commandId)
+              : undefined;
+          const posting = e.posting ?? hold;
+          return (e.postings ?? (posting ? [posting] : []))
+            .filter((p) => !owner || p.owner === owner)
+            .map((p) => ({ p, e }));
+        });
   const related = (e: Entry) =>
     !!selected?.fill &&
     (e.order === selected.fill.maker || e.order === selected.fill.taker);
-  const orders = rows.filter((e) => e.order && e.kind !== "release");
+  const orders =
+    tab !== "Orders"
+      ? []
+      : rows.filter((e) => e.order && e.kind !== "release" && include(e));
   if (tab === "Orders" && selected?.fill)
     orders.sort((a, b) => Number(related(b)) - Number(related(a)));
-  const [owner, filter] = useState("");
   const session = "sessionId" in s ? s.sessionId : d.run?.id;
   useEffect(() => filter(""), [session, tab, d.event]);
   const account = tab === "Accounts";
@@ -433,24 +445,28 @@ export function Audit({
               "Taker",
               "Event",
             ];
-  const involved = (e: Entry, name: string) =>
-    e.owner === name || e.buyer === name || e.seller === name;
+  const [page, move] = useState(0);
+  useEffect(() => move(0), [session, tab, owner, d.event]);
+  const size = 64;
+  const count = account
+    ? s.ranks.length
+    : ledger.length + tape.length + orders.length;
+  const offset =
+    Math.min(page, Math.max(0, Math.ceil(count / size) - 1)) * size;
   const data =
     tab === "Ledger"
-      ? ledger
-          .filter(({ p }) => !owner || p.owner === owner)
-          .map(({ p, e }) => ({
-            e,
-            cells: [
-              time(e.tick),
-              p.owner,
-              p.reason,
-              signed(p.freeCash, true),
-              signed(p.heldCash, true),
-              signed(p.freeShares),
-              signed(p.heldShares),
-            ],
-          }))
+      ? ledger.slice(offset, offset + size).map(({ p, e }) => ({
+          e,
+          cells: [
+            time(e.tick),
+            p.owner,
+            p.reason,
+            signed(p.freeCash, true),
+            signed(p.heldCash, true),
+            signed(p.freeShares),
+            signed(p.heldShares),
+          ],
+        }))
       : account
         ? s.ranks.map((a) => ({
             e: rows.find((e) => involved(e, a.name)),
@@ -464,43 +480,39 @@ export function Audit({
             ],
           }))
         : tab === "Orders"
-          ? orders
-              .filter((e) => !owner || involved(e, owner))
-              .map((e) => ({
+          ? orders.slice(offset, offset + size).map((e) => ({
+              e,
+              cells: [
+                time(e.tick),
+                "#" + e.sequence,
+                id(e.order),
+                e.owner,
+                e.kind === "limit" ? e.side : e.kind,
+                e.limitCents ? dollars(e.limitCents) : "—",
+                e.qty ?? e.cancelled,
+                e.remaining ?? "—",
+              ],
+            }))
+          : tape.slice(offset, offset + size).map((e) => {
+              const f = e.fill!;
+              return {
                 e,
                 cells: [
                   time(e.tick),
+                  f.id,
+                  <span key="side" className={tone(f.side)}>
+                    {f.side === "buy" ? "↗ Buy" : "↘ Sell"}
+                  </span>,
+                  <span key="price" className={tone(f.side)}>
+                    {dollars(f.priceCents)}
+                  </span>,
+                  f.qty,
+                  id(f.maker),
+                  id(f.taker),
                   "#" + e.sequence,
-                  id(e.order),
-                  e.owner,
-                  e.kind === "limit" ? e.side : e.kind,
-                  e.limitCents ? dollars(e.limitCents) : "—",
-                  e.qty ?? e.cancelled,
-                  e.remaining ?? "—",
                 ],
-              }))
-          : tape
-              .filter((e) => !owner || involved(e, owner))
-              .map((e) => {
-                const f = e.fill!;
-                return {
-                  e,
-                  cells: [
-                    time(e.tick),
-                    f.id,
-                    <span key="side" className={tone(f.side)}>
-                      {f.side === "buy" ? "↗ Buy" : "↘ Sell"}
-                    </span>,
-                    <span key="price" className={tone(f.side)}>
-                      {dollars(f.priceCents)}
-                    </span>,
-                    f.qty,
-                    id(f.maker),
-                    id(f.taker),
-                    "#" + e.sequence,
-                  ],
-                };
-              });
+              };
+            });
   return (
     <section className="auditPane">
       <div className="auditHead">
@@ -538,7 +550,10 @@ export function Audit({
           Book #{s.sequence}
         </small>
       </div>
-      <div className="scroll" key={tab + ":" + d.event}>
+      <div
+        className="scroll"
+        key={[session, tab, d.event, owner, offset].join(":")}
+      >
         {tab === "Ledger" && holds?.failed && (
           <p role="alert">
             Reservations unavailable. Showing fills and releases only.
@@ -549,58 +564,79 @@ export function Audit({
         ) : !data.length ? (
           <p>No matching entries at {time(s.tick)}.</p>
         ) : (
-          <table aria-label={tab}>
-            <thead>
-              <tr>
-                {headings.map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.map(({ e, cells }, i) => {
-                const active = account
-                  ? selected && involved(selected, String(cells[0]))
-                  : e &&
-                    (e.sequence === selected?.sequence ||
-                      (tab === "Orders" &&
-                        !!selected?.fill &&
-                        (e.order === selected.fill.maker ||
-                          e.order === selected.fill.taker)));
-                return (
-                  <tr
-                    key={i}
-                    aria-selected={!!active}
-                    onClick={() => {
-                      if (e) {
-                        filter("");
-                        choose(e);
-                      }
-                    }}
-                  >
-                    {cells.map((c, j) => (
-                      <td key={j} data-label={headings[j]}>
-                        {!j && e ? (
-                          <button
-                            title={describe(e)}
-                            aria-label={
-                              account
-                                ? "Latest activity for " + c
-                                : "Inspect #" + e.sequence + " " + describe(e)
-                            }
-                          >
-                            {c}
-                          </button>
-                        ) : (
-                          c
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <>
+            <table aria-label={tab}>
+              <thead>
+                <tr>
+                  {headings.map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.map(({ e, cells }, i) => {
+                  const active = account
+                    ? selected && involved(selected, String(cells[0]))
+                    : e &&
+                      (e.sequence === selected?.sequence ||
+                        (tab === "Orders" &&
+                          !!selected?.fill &&
+                          (e.order === selected.fill.maker ||
+                            e.order === selected.fill.taker)));
+                  return (
+                    <tr
+                      key={i}
+                      aria-selected={!!active}
+                      onClick={() => {
+                        if (e) {
+                          filter("");
+                          choose(e);
+                        }
+                      }}
+                    >
+                      {cells.map((c, j) => (
+                        <td key={j} data-label={headings[j]}>
+                          {!j && e ? (
+                            <button
+                              title={describe(e)}
+                              aria-label={
+                                account
+                                  ? "Latest activity for " + c
+                                  : "Inspect #" + e.sequence + " " + describe(e)
+                              }
+                            >
+                              {c}
+                            </button>
+                          ) : (
+                            c
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {count > size && (
+              <nav className="pages" aria-label={tab + " pages"}>
+                <button
+                  disabled={!offset}
+                  onClick={() => move(offset / size - 1)}
+                >
+                  Newer
+                </button>
+                <span>
+                  {offset + 1}–{offset + data.length} of {count}
+                </span>
+                <button
+                  disabled={offset + size >= count}
+                  onClick={() => move(offset / size + 1)}
+                >
+                  Older
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </div>
     </section>

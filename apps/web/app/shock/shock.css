@@ -259,3 +259,16 @@
   padding: 10px;
   background: var(--panel);
 }
+
+.strategies {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.strategies summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.strategies p {
+  margin: 8px 0 0;
+}

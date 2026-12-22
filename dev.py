@@ -3,6 +3,7 @@
 import os
 import signal
 import subprocess
+import sys
 import time
 
 
@@ -35,7 +36,7 @@ try:
         subprocess.Popen(
             [
                 "node_modules/.bin/next",
-                "dev",
+                "start" if "--production" in sys.argv else "dev",
                 "--hostname",
                 "127.0.0.1",
                 "--port",

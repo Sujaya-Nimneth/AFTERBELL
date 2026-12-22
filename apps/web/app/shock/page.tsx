@@ -5,23 +5,26 @@ import { useFeed, request, Config, Frame, Row } from "./feed";
 import "./shock.css";
 
 const pct = (n: number) => (100 * n).toFixed(2) + "%";
-const roles = [
-  "maker",
-  "value",
-  "momentum",
-  "noise",
-  "institution",
-  "seeker",
-  "panic",
-  "reversion",
-];
+const strategies: Record<string, string> = {
+  maker: "Quotes both sides and adjusts prices for inventory.",
+  value: "Bids below a private estimate of fair value.",
+  momentum: "Trades in the direction of recent price changes.",
+  noise: "Randomizes side and size, with a bias from news.",
+  institution: "Splits a funded sale into scheduled orders.",
+  seeker: "Trades against the larger best quote.",
+  panic: "Sells on public stress or a sharp fall.",
+  reversion: "Trades toward the recent mean price.",
+};
+const roles = Object.keys(strategies);
 const minute = (t: number) => t - (t % 60);
 
 function Editor({
   config,
   create,
+  busy,
 }: {
   config: Config;
+  busy: boolean;
   create: (draft: Config) => void;
 }) {
   const [draft, edit] = useState(config);
@@ -31,6 +34,7 @@ function Editor({
       className="settings"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
         create({
           ...draft,
           events: extra
@@ -68,7 +72,9 @@ function Editor({
           />
         </label>
       ))}
-      <button className="primary">New session</button>
+      <button className="primary" disabled={busy}>
+        New session
+      </button>
       <details>
         <summary>
           Agent mix · {Object.values(draft.mix).reduce((a, b) => a + b, 0)} / 63
@@ -138,16 +144,21 @@ function describe(e: Row) {
   if (e.kind === "cancel")
     return `${e.owner} withdrew ${e.cancelled} ${e.sideOfOrder === "buy" ? "bid" : "ask"} shares · ${e.order}`;
   if (e.kind === "release") return `${e.order} released · ${e.reason}`;
+  if (e.kind === "rejected")
+    return (e.order ?? e.commandId) + " rejected · " + e.code;
   if (e.limitCents)
     return `${e.owner} · ${e.side} ${e.qty} @ ${dollars(e.limitCents)} · ${e.order}`;
   return e.kind;
 }
 
 function Inspect({ s }: { s: Frame }) {
-  const [focus, select] = useState<number>();
+  const [focus, select] = useState<number | "latest">();
   const [trade, open] = useState<string>();
   const halt = s.events.find((e) => e.kind === "halt");
-  const tick = focus ?? minute(halt?.tick ?? s.tick);
+  const tick =
+    focus === "latest"
+      ? minute(s.tick)
+      : (focus ?? minute(halt?.tick ?? s.tick));
   const bar = s.bars.find((b) => b.tick === tick);
   const rows = s.events.filter((e) => minute(e.tick) === tick);
   const chosen = rows.find(
@@ -164,7 +175,7 @@ function Inspect({ s }: { s: Frame }) {
         <span className="spacer" />
         <button
           onClick={() => {
-            select(minute(s.tick));
+            select("latest");
             open(undefined);
           }}
         >
@@ -346,7 +357,11 @@ function SessionView({
           {s.running ? "Pause" : "Play"}
         </button>
       </div>
-      <Editor config={cfg} create={(draft) => send("", draft)} />
+      <Editor
+        config={cfg}
+        busy={busy || !online}
+        create={(draft) => send("", draft)}
+      />
       <p>
         Active · {cfg.preset} · Seed {cfg.seed} ·{" "}
         {cfg.preset !== "Normal session" && time(cfg.shock) + " · "}Fictional
@@ -365,7 +380,7 @@ function SessionView({
           Spread: s.spread === null ? "—" : s.spread + "¢",
           "Within 1%": s.liquidity + " sh",
           Drawdown: pct(s.drawdown),
-          "Realized vol": pct(s.volatility),
+          "Realized volatility": pct(s.volatility),
         }).map(([k, v]) => (
           <div key={k}>
             <small>{k}</small>
@@ -408,14 +423,22 @@ function SessionView({
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
+                if (stop || s.halted) return;
+                const qty = parseQuantity(String(data.get("qty")));
+                const limitCents = parsePrice(String(data.get("limit")));
+                if (!qty) return warn("Enter 1 to 1,000,000 whole shares.");
+                if (!limitCents)
+                  return warn(
+                    "Enter a limit from $0.01 to $1,000,000.00 with at most two decimals.",
+                  );
                 const id = crypto.randomUUID();
                 send("/orders", {
                   kind: "limit",
                   id,
                   order: id,
                   owner: "visitor",
-                  qty: parseQuantity(String(data.get("qty"))),
-                  limitCents: parsePrice(String(data.get("limit"))),
+                  qty,
+                  limitCents,
                   side: data.get("side"),
                 });
               }}
@@ -458,12 +481,28 @@ function SessionView({
               Strategy activity <small>Both sides · shares</small>
             </h2>
             <div className="activity">
+              {!Object.keys(s.activity).length && (
+                <small>No executions yet</small>
+              )}
               {Object.entries(s.activity).map(([name, q]) => (
                 <span key={name}>
                   {name} <b>{q}</b>
                 </span>
               ))}
             </div>
+            <details className="strategies">
+              <summary>How the agents trade</summary>
+              {roles
+                .filter((role) => cfg.mix[role] > 0)
+                .map((role) => (
+                  <p key={role}>
+                    <b>
+                      {role} × {cfg.mix[role]}
+                    </b>{" "}
+                    · {strategies[role]}
+                  </p>
+                ))}
+            </details>
           </section>
         </div>
       </div>

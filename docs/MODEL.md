@@ -1,4 +1,4 @@
-# HBR exchange rules · Phase 4
+# HBR exchange rules and financial accounting
 
 AFTERBELL is a single-symbol simulation with immediate settlement in play money.
 All resting quantities are public. There are no fees, interest, margin, shorts,

@@ -113,7 +113,14 @@ class Checkpoint:
         return cls(s.tick, sha, zlib.compress(canonical(state), 1), tuple(streams))
 
     def restore(self, log, kind=Session):
-        data = json.loads(zlib.decompress(self.data))
+        try:
+            decoder = zlib.decompressobj()
+            raw = decoder.decompress(self.data, 2 * 1024 * 1024)
+            if not decoder.eof or decoder.unused_data:
+                raise ValueError("Incomplete, oversized or trailing checkpoint data")
+            data = json.loads(raw)
+        except zlib.error as exc:
+            raise ValueError("Damaged checkpoint compression") from exc
         for name, words in self.streams:
             random = data["agents"][name]["random"]
             random[1] = words + random[1]
@@ -149,7 +156,9 @@ class Checkpoint:
             vars(a).update({k: m[k] for k in MEMORY})
             a.random = Random(0)
             version, words, gaussian = m["random"]
-            a.random.setstate((version, MT.unpack(base64.b64decode(words)), gaussian))
+            a.random.setstate(
+                (version, MT.unpack(base64.b64decode(words, validate=True)), gaussian)
+            )
             s.agents[name] = a
         s.makers = [a for a in s.agents.values() if a.role == "maker"]
         s.flow = [
