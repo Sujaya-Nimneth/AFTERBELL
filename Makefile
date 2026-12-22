@@ -62,3 +62,26 @@ replay-smoke:
 .PHONY: terminal-smoke
 terminal-smoke:
 	node tests/terminal.mjs
+
+.PHONY: start lint browser-test release-benchmark render-benchmark
+start:
+	.tools/bin/python dev.py --production
+
+lint:
+	$(UV) tool run ruff@0.17.8 check services verification dev.py
+	$(UV) tool run ruff@0.8.6 format --check services verification dev.py
+	npx --yes prettier@3.10.3 --check apps/web/app apps/web/next.config.ts tests/*.mjs
+
+# These checks replace shared local sessions. Always run them in order.
+browser-test:
+	$(MAKE) smoke
+	$(MAKE) market-smoke
+	$(MAKE) replay-smoke
+	$(MAKE) terminal-smoke
+
+release-benchmark:
+	$(EXCHANGE)/.venv/bin/python $(EXCHANGE)/benchmark_release.py
+	@for n in 32 63 100 1000 10000; do $(EXCHANGE)/.venv/bin/python $(EXCHANGE)/benchmark_release.py $$n || exit 1; done
+
+render-benchmark:
+	node tests/render.mjs

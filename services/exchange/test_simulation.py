@@ -253,11 +253,11 @@ def test_reprice_every_account_and_minute_from_fills(seed):
     assert len(report["bars"]) == len(bars)
     for bar in report["bars"]:
         prices, sizes = zip(*bars[bar["tick"]])
-        assert bar == dict(
-            tick=bar["tick"],
-            open=prices[0],
-            high=max(prices),
-            low=min(prices),
-            close=prices[-1],
-            volume=sum(sizes),
-        )
+        assert bar == {
+            "tick": bar["tick"],
+            "open": prices[0],
+            "high": max(prices),
+            "low": min(prices),
+            "close": prices[-1],
+            "volume": sum(sizes),
+        }
