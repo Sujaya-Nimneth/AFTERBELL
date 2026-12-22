@@ -301,7 +301,7 @@ class Recording:
                 return
             frame = session.stats.summary(session.book)
             columns.append(
-                dict(tick=session.tick, bids=frame["bids"], asks=frame["asks"])
+                {"tick": session.tick, "bids": frame["bids"], "asks": frame["asks"]}
             )
 
         end = advance(self.recipe, None, None, self.end, observe=sample)

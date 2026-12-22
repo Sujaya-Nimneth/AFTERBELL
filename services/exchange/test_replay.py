@@ -179,11 +179,11 @@ def test_default_counterfactual(base):
 
 
 def test_historical_depth_matches_committed_books(base):
-    for run in (base, base.branch(Fork(tick=659, change="halt off"))):
-        columns = run.depth_history()
+    for recording in (base, base.branch(Fork(tick=659, change="halt off"))):
+        columns = recording.depth_history()
         assert [c["tick"] for c in columns] == list(range(0, 781, 5))
         for tick in (0, 325, 655, 660, 690, 720, 780):
-            frame = run.seek(tick).snapshot()
+            frame = recording.seek(tick).snapshot()
             assert columns[tick // 5] == {k: frame[k] for k in ("tick", "bids", "asks")}
     broken = Recording.record(Recipe())
     broken.events[-1]["kind"] = "invalid"

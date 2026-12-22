@@ -235,6 +235,7 @@ export default function Terminal() {
         <Chart desk={d} s={s} choose={choose} />
         <Book s={s} />
         <Detail
+          key={"sessionId" in s ? s.sessionId : fork ? "branch" : "history"}
           {...common}
           ledger={() => {
             if (selected) d.select(selected);

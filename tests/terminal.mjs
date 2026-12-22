@@ -81,6 +81,7 @@ try {
   await click("Accounts");
   assert.equal(await page.locator("tr[aria-selected=true]").count(), 2);
   await click("Orders");
+  assert.equal(await page.locator("tr[aria-selected=true]").count(), 2);
   await click("Reopen");
   await see("09:42:00");
   await reset();
@@ -140,6 +141,9 @@ try {
   await page.getByLabel("Limit price").fill("1.00");
   await click("Buy HBR");
   await button("Cancel buy 1 @ $1.00").waitFor();
+  await click("Ledger");
+  await page.getByLabel("Filter account").selectOption("visitor");
+  await see("Reserve");
   const before = connections;
   await socket.close({ code: 1000 });
   await see("Reconnecting · Last snapshot shown");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -13,8 +13,9 @@ import {
   parseQuantity,
   time,
   KernelInfo,
+  Balance,
 } from "../market";
-import { Entry } from "../replay/recording";
+import { Entry, load } from "../replay/recording";
 import { describe } from "../replay/Inspect";
 import { Desk, Screen } from "./session";
 
@@ -341,6 +342,33 @@ export const tabs = [
   "Ledger",
   "Verification",
 ];
+type Hold = Balance & { command: string; owner: string; reason: string };
+function useHolds(s: Screen, enabled: boolean, runId?: string) {
+  const live = "sessionId" in s;
+  const key = enabled ? (live ? s.sessionId : runId) : undefined;
+  const sequence = live ? s.sequence : 0;
+  const [result, save] = useState<{
+    key: string;
+    holds: Map<string, Hold>;
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    load<Hold[]>("/" + key + "/reservations?live=" + live, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted)
+          save({ key, holds: new Map(rows.map((row) => [row.command, row])) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          save({ key, holds: new Map(), failed: true });
+      });
+    return () => controller.abort();
+  }, [key, live, sequence]);
+  return result?.key === key ? result : undefined;
+}
+
 export function Audit({
   d,
   s,
@@ -351,11 +379,25 @@ export function Audit({
 }: { tab: string; change: (tab: string) => void } & Props) {
   const rows = d.visible.slice().reverse();
   const tape = rows.filter((e) => e.fill);
-  const ledger = rows.flatMap((e) =>
-    (e.postings ?? (e.posting ? [e.posting] : [])).map((p) => ({ p, e })),
-  );
+  const holds = useHolds(s, tab === "Ledger", d.run?.id);
+  // Only attach a reservation to the originating command in the visible prefix.
+  const ledger = rows.flatMap((e) => {
+    const hold =
+      e.commandId && (e.kind === "limit" || e.kind === "market")
+        ? holds?.holds.get(e.commandId)
+        : undefined;
+    const posting = e.posting ?? hold;
+    return (e.postings ?? (posting ? [posting] : [])).map((p) => ({ p, e }));
+  });
+  const related = (e: Entry) =>
+    !!selected?.fill &&
+    (e.order === selected.fill.maker || e.order === selected.fill.taker);
   const orders = rows.filter((e) => e.order && e.kind !== "release");
+  if (tab === "Orders" && selected?.fill)
+    orders.sort((a, b) => Number(related(b)) - Number(related(a)));
   const [owner, filter] = useState("");
+  const session = "sessionId" in s ? s.sessionId : d.run?.id;
+  useEffect(() => filter(""), [session, tab, d.event]);
   const account = tab === "Accounts";
   const headings =
     tab === "Ledger"
@@ -497,6 +539,11 @@ export function Audit({
         </small>
       </div>
       <div className="scroll" key={tab + ":" + d.event}>
+        {tab === "Ledger" && holds?.failed && (
+          <p role="alert">
+            Reservations unavailable. Showing fills and releases only.
+          </p>
+        )}
         {tab === "Verification" ? (
           <Proof info={d.proof} />
         ) : !data.length ? (
@@ -514,7 +561,12 @@ export function Audit({
               {data.map(({ e, cells }, i) => {
                 const active = account
                   ? selected && involved(selected, String(cells[0]))
-                  : e && e.sequence === selected?.sequence;
+                  : e &&
+                    (e.sequence === selected?.sequence ||
+                      (tab === "Orders" &&
+                        !!selected?.fill &&
+                        (e.order === selected.fill.maker ||
+                          e.order === selected.fill.taker)));
                 return (
                   <tr
                     key={i}

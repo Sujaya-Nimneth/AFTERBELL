@@ -182,7 +182,7 @@ export function useSession() {
     }
   }
   function go(tick: number, seq = 0) {
-    if (busy || !s) return;
+    if (busy || !online || !s) return;
     const dest = { tick, event: seq };
     resetErrors();
     if (isLive) {
@@ -199,12 +199,14 @@ export function useSession() {
     go(e.tick, e.sequence);
   }
   function step(dir: number) {
-    const e = events[cursor - 1 + dir];
+    const e = events[(pending?.event || cursor) - 1 + dir];
     if (e) select(e);
-    else if (dir > 0 && isLive) void send("/control", { action: "step" });
+    else if (dir > 0 && isLive && !s?.complete && !s?.frozen)
+      void send("/control", { action: "step" });
   }
   function toggle() {
-    if (!s || !online || busy || pending) return;
+    if (!s || !online || busy || pending || s.frozen || (isLive && s.complete))
+      return;
     if (isLive) void send("/control", { action: s.running ? "pause" : "play" });
     else if (s.complete) {
       track({ tick: 0, event: 0 });

@@ -179,3 +179,18 @@ def depth(key: str):
         raise HTTPException(422, str(exc)) from exc
     finally:
         workers.release()
+
+
+@router.get("/{key}/reservations")
+def reservations(key: str, live: bool = False):
+    """The public event stream embeds executions and releases, but not initial holds."""
+    if live:
+        with market.lock:
+            market.ensure(key)
+            rows = list(market.session.book.ledger)
+    else:
+        rows = get(key).log["ledger"]
+    return JSONResponse(
+        [row for row in rows if row["reason"] == "Reserve"],
+        headers={"Cache-Control": "no-store"},
+    )
