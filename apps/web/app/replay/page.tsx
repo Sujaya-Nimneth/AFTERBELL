@@ -149,8 +149,8 @@ function Timeline({
   const [event, focus] = useState(0);
   const [playing, play] = useState(false);
   const [speed, rate] = useState(5);
-  const [change, pick] = useState("halt off");
-  const [amount, size] = useState("100");
+  const [change, pick] = useState(fork?.change ?? "halt off");
+  const [amount, size] = useState(String(fork?.amount ?? 100));
   const [error, fail] = useState("");
   const [result, show] = useState<{
     key: string;
@@ -369,6 +369,7 @@ function Timeline({
           )}
           {halt && <button onClick={() => select(halt)}>Halt</button>}
           {reopen && <button onClick={() => select(reopen)}>Reopen</button>}
+          {event > 0 && <button onClick={() => go(tick)}>Tick end</button>}
           <button onClick={() => go(end)}>Close</button>
           <select
             aria-label="Checkpoint"
@@ -526,8 +527,9 @@ function Timeline({
           />
         ) : (
           <small>
-            History is read-only. For visitor orders, pause the alternative at a
-            tick end from the fork until close.
+            {right
+              ? "Pause after the fork and select a tick before close to enter visitor orders."
+              : "Read-only history. Fork here, then select Alternative to enter visitor orders."}
           </small>
         )}
       </section>
@@ -549,9 +551,10 @@ function Timeline({
         <p role="status">Restoring {time(tick)}…</p>
       )}
       <p>
-        A correct exchange can clear a crash. Settlement guarantees cannot
-        stabilize prices or prevent losses. This fictional, once-per-session 60s
-        halt illustrates one model run and cannot establish real market policy.
+        A correctly operating exchange can still crash. Correct settlement
+        cannot prevent losses or guarantee stable prices. This simulation allows
+        one 60-second halt. A single run cannot establish whether a halt would
+        help in a real market.
       </p>
       <details>
         <summary>Scenario, scheduled orders & state hashes</summary>
@@ -568,6 +571,7 @@ function Timeline({
 }
 
 export default function Replay() {
+  const [revision, refresh] = useState(0);
   const [pair, set] = useState<Pair>(),
     [error, fail] = useState(""),
     [progress, update] = useState<number>(),
@@ -604,6 +608,7 @@ export default function Replay() {
       if (signal.aborted) return;
       list(recent);
       set({ base, alt: parent ? run : undefined });
+      refresh((n) => n + 1);
     } catch (e) {
       if (!signal.aborted) fail((e as Error).message);
     } finally {
@@ -695,13 +700,7 @@ export default function Replay() {
           </button>
         </section>
       )}
-      {pair && (
-        <Timeline
-          key={pair.base.id + (pair.alt?.id ?? "")}
-          pair={pair}
-          build={open}
-        />
-      )}
+      {pair && <Timeline key={revision} pair={pair} build={open} />}
     </Experiment>
   );
 }

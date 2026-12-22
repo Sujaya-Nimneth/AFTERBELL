@@ -172,12 +172,14 @@ def proof():
             result = "Stale evidence"
         elif "timed out" in diagnostic.lower() or "timeout" in diagnostic.lower():
             result = "Timeout"
+        elif (
+            name in ("program", "mutation")
+            and (outcome == "Failed" or (name == "mutation" and outcome == "Passed"))
+            and "The hypotheses hold, and the goal fails" in diagnostic
+        ):
+            result = "Counterexample"
         elif name == "mutation" and outcome == "Passed":
-            result = (
-                "Counterexample"
-                if "known.args.requested` = " in diagnostic
-                else "Unresolved obligation"
-            )
+            result = "Unresolved obligation"
         elif outcome == "Failed":
             result = (
                 "Unresolved obligation"

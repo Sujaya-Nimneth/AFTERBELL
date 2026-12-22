@@ -130,6 +130,25 @@ class Playback(Session):
         if self.cursor == n:
             raise AtCursor
 
+    def announce(self, event):
+        # The original step may already be iterating this tick's news when
+        # the fork is taken (e.g. just after the shortage is published).
+        if (
+            self.applied
+            and self.fork.change == "prevent sales"
+            and event.kind == "sell-off"
+        ):
+            return
+        super().announce(event)
+        if (
+            self.applied
+            and self.fork.change == "prevent sales"
+            and event.kind == "sell-off"
+        ):
+            # Forked on the announcement itself, before allocations were made.
+            for agent in self.agents.values():
+                agent.program = 0
+
     def emit(self, kind, command=None, **data):
         event = super().emit(kind, command, **data)
         if command is None:
@@ -236,6 +255,11 @@ class Recording:
             default=None,
         )
         s = advance(self.recipe, self.points.get(start), self.log, tick, cursor=cursor)
+        if (
+            s.book.ledger != self.log["ledger"][: len(s.book.ledger)]
+            or s.book.fills != self.log["fills"][: len(s.book.fills)]
+        ):
+            raise ValueError("Replay diverged from settlements")
         if s.events != self.events[: len(s.events)] or (
             not cursor
             and len(s.events) < len(self.events)

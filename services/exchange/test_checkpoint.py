@@ -34,3 +34,13 @@ def test_integrity():
     s.events[0]["tick"] = 2
     with pytest.raises(ValueError, match="Journal"):
         p.restore(journal(s))
+
+
+def test_wall_clock_and_presentation_are_excluded():
+    s = run(Session(Scenario()), 180)
+    expected = state_hash(s)
+    s.running = True
+    s.speed = 20
+    assert state_hash(s) == expected
+    s.agents["noise-1"].random.random()
+    assert state_hash(s) != expected

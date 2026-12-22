@@ -76,3 +76,27 @@ def test_api(tmp_path, monkeypatch):
     assert [i["id"] for i in client.get(path).json()] == [branch, key]
     assert Library(tmp_path).get(branch).parent == key
     assert client.get("/api/market").json()["tick"] == 0
+
+
+def test_import_limits_and_duplicate_fields():
+    from archive import TRANSFER_LIMIT
+
+    for malformed in [
+        b'{"version":1,"version":1}',
+        b"[]",
+        b"{",
+        b"x" * (TRANSFER_LIMIT + 1),
+    ]:
+        with pytest.raises(ValueError):
+            imported(malformed)
+    client = TestClient(app)
+    assert (
+        client.post(
+            "/api/replay/import", content=b"x" * (TRANSFER_LIMIT + 1)
+        ).status_code
+        == 413
+    )
+    assert (
+        client.post("/api/replay", json={"source": "crash", "interval": 1}).status_code
+        == 422
+    )
