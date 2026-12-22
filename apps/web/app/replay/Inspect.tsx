@@ -311,7 +311,7 @@ export function Inspector({
       </section>
       <section>
         <h2>
-          Book at {time(s.tick)}
+          <span>Book at {time(s.tick)}</span>
           <span className="spacer" />
           <small>
             {s.halted

@@ -384,6 +384,7 @@ export default function Lab() {
         <label>
           Fault{" "}
           <select
+            aria-label="Fault"
             value={fault}
             onChange={(e) => {
               setData(undefined);
