@@ -1,0 +1,256 @@
+.research-nav a,
+.research a,
+.research summary {
+  color: var(--blue);
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 550;
+}
+.research-nav a:hover,
+.research a:hover,
+.research summary:hover {
+  text-decoration: underline;
+}
+.research {
+  padding: 22px 0 60px;
+  font-size: 13px;
+}
+.research-title,
+.research .bar,
+.reading,
+.steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.research-title {
+  margin-bottom: 18px;
+  gap: 18px;
+}
+.research-title > div:first-child {
+  margin-right: auto;
+}
+.research h1 {
+  margin: 0 0 4px;
+}
+.research h2 {
+  flex-wrap: wrap;
+}
+.research h3 {
+  font-size: 13px;
+  margin: 16px 0 8px;
+}
+.research :is(button, select, input) {
+  padding: 7px 10px;
+  font-size: 13px;
+  background: #1c2431;
+  border: 1px solid #334052;
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.research button.primary {
+  color: #0b1831;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.research button[aria-pressed="true"] {
+  color: var(--blue);
+  background: #1b2b47;
+  border-color: #456ba7;
+}
+.research label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.research input,
+.research select {
+  color: var(--ink);
+}
+.research input[type="number"] {
+  width: 86px;
+}
+.research section {
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.research .steps {
+  gap: 0;
+  margin: 14px 0;
+}
+.steps button {
+  border-radius: 0;
+  flex: auto;
+  color: var(--muted);
+  background: #10141b;
+  border-color: var(--line);
+}
+.steps button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.steps button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.research .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.research .pair > * {
+  min-width: 0;
+}
+.research .overflow {
+  overflow: auto;
+  max-width: 100%;
+}
+.research table {
+  min-width: 100%;
+  table-layout: auto;
+}
+.research :is(td, th) {
+  padding: 0 7px;
+  height: 31px;
+  font-size: 12px;
+  width: auto;
+}
+.research th {
+  position: sticky;
+  top: 0;
+  background: #171d27;
+  z-index: 1;
+}
+.research :is(td, th):first-child {
+  padding-left: 3px;
+}
+.research :is(td, th):last-child {
+  padding-right: 4px;
+}
+.reading {
+  margin: 16px 0;
+  justify-content: space-between;
+}
+.reading strong {
+  display: block;
+  font: 18px var(--mono);
+  margin-top: 4px;
+}
+.reading em {
+  font: 12px var(--mono);
+  color: var(--teal);
+}
+.research .danger,
+.research .broken h2,
+.research .bad-cell {
+  color: var(--red);
+}
+.research .bad-cell {
+  background: #462628;
+}
+.research .broken,
+.research .breach {
+  border-color: #713e40;
+}
+.research .breach {
+  background: #23191e;
+  padding-block: 12px;
+}
+.research .why > summary {
+  margin-top: 6px;
+}
+.research .why .pair {
+  margin-top: 18px;
+}
+.research p,
+.research details {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.research p {
+  color: #bac6d9;
+  margin: 8px 0;
+}
+.research pre {
+  white-space: pre-wrap;
+  max-height: 290px;
+  overflow: auto;
+  background: var(--bg);
+  font: 12px/1.5 var(--mono);
+  padding: 10px;
+}
+.research .orders-list > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 27px;
+  font: 12px var(--mono);
+  border-top: 1px solid var(--line);
+  padding: 5px 2px;
+}
+.orders-list span {
+  margin-left: auto;
+}
+.trade-print {
+  color: var(--teal);
+}
+.phantoms {
+  display: inline-flex;
+  gap: 2px;
+}
+.phantoms i {
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--red);
+  animation: appear 0.34s ease-out backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phantoms i {
+    animation: none;
+  }
+}
+@media (max-width: 960px) {
+  .research .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 600px) {
+  .research {
+    padding-top: 16px;
+  }
+  .research section {
+    padding: 12px;
+  }
+  .research .bar,
+  .research-title {
+    gap: 7px;
+  }
+  .reading strong {
+    font-size: 15px;
+  }
+  .research .spacer {
+    display: none;
+  }
+  .research-title {
+    align-items: start;
+  }
+  .research :is(td, th) {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .research-title > div:first-child {
+    width: 100%;
+  }
+}

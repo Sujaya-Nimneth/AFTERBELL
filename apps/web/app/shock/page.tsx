@@ -521,6 +521,16 @@ export default function Shock() {
           <a href="/" className="switch-scenario">
             ← Ten shares
           </a>
+          <a className="switch-scenario" href="/replay">
+            Replay
+          </a>
+          <a
+            className="switch-scenario"
+            href="/lab"
+            title="Compare a disposable faulty settlement with Ten shares"
+          >
+            Break the Exchange
+          </a>
           <span className="spacer" />
           <small>
             {online ? "Connected" : "Connecting · data may be stale"}

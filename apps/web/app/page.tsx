@@ -92,6 +92,16 @@ function Header({
         <a className="switch-scenario" href="/shock">
           The 09:41 Shock →
         </a>
+        <a className="switch-scenario" href="/replay">
+          Replay
+        </a>
+        <a
+          className="switch-scenario"
+          href="/lab"
+          title="Compare a disposable faulty settlement with Ten shares"
+        >
+          Break the Exchange
+        </a>
         <div className="spacer" />
         <span className={"connection " + (offline ? "down" : "")}>
           <i />
