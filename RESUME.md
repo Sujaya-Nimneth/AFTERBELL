@@ -1,3 +1,48 @@
+# AFTERBELL · Phase 7 paused by request · 2026-12-22
+
+Resume Phase 7 only. Read the local master brief, original Phase 7 request and
+handoff below. The Phase 6 stop instruction below is historical. The user
+authorized Phase 7 including PR and conditional merge, then paused for quota.
+No push, PR, merge, deployment or release yet. Both branches started clean
+at 8ce02f8 after fetch and fast-forward checks. Work on testing-main.
+
+**Check Colab first.** User explicitly approved existing High RAM CPU allowance
+and asked to leave it running while paused. No purchases. Chrome's AFTERBELL
+Rattle preflight notebook ran the host and inventory cells on a new x86-64
+AVX2 CPU backend with 8 CPUs, 50.99 GiB RAM and 225 GiB free. No prior tools
+or source there. Phase 7 cell 2 started private setup in /content/p7 (upstream,
+bin/bazel, uvpkg/bin/uv, setup.log) and files.upload of the local compiler
+listed below. Last observed at 22%. Check for 'P7 compiler ready' and verify
+setup before continuing. No Phase 7 source transfer or Linux verification
+yet. Runtime may expire. Do not run the entire historical notebook. Transfer
+the reviewed Git archive, check revision, archive SHA and evidence.digest,
+run locked setup, preflight, proof, smoke and Linux tests. Retrieve evidence
+and disconnect after completion if no unrelated work. Never count old output.
+Changing engine, API or other digest inputs requires fresh Linux evidence.
+
+**Baseline only.** Disposable clone /tmp/afterbell7.1BAm8Y/base, local servers
+stopped. Saved logs in ignored .tools/phase7. M2 16 GiB, Python 3.13.5,
+Node 24.13.1. Frozen make setup, test (210 passed and TypeScript), build,
+all four production browser suites passed. pnpm audit and pip-audit reported
+no known vulnerabilities. make benchmark 32 agents 4271 cmd/s, p50/p95
+221/364 µs. Replay seek 12.50/22.58 ms. cProfile on benchmark.py 32 showed
+1.646 s in reconcile out of 2.202 s. Keep full invariant coverage.
+New benchmark_release.py and tests/render.mjs measured the unmodified base.
+Use extra-base for the corrected microbenchmark (first release-base line had
+a units error), remaining release-base lines for population. 100/1000/10000
+are independent 50-agent markets, never one book. Extended 1800s recording
+uses benchmark-only horizon and slower maker refresh. render-base recorded
+60.1 rAF/s and 101.9 ms median step to socket. No optimizations yet.
+
+Continue the audit and fixes. Review atomicity if analytics fails after book
+assignment, mutation gate specificity, browser origin and request limits,
+archive corruption/decompression and disk limits, terminal table windowing,
+chart hover work and websocket polling. Complete all Phase 7 validation,
+CI, portfolio captures, documentation, evidence, final handoff and Git gates.
+No Phase 7 acceptance claim.
+
+---
+
 # AFTERBELL · Phase 6 · 2026-12-22
 
 Phase 6 implemented. Stop here until the user explicitly approves Phase 7.
