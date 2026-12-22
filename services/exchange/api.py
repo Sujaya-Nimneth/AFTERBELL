@@ -16,6 +16,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from live import market, router
+from local_only import LocalOnly
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict
 from rattle import Compare, Process, Rattle
 from simulation import Session
@@ -82,6 +84,7 @@ async def lifespan(app):
         yield
     finally:
         task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
         with market.lock:
             market.session.running = False
             if market.child:
@@ -90,7 +93,13 @@ async def lifespan(app):
             process.close()
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+app.add_middleware(LocalOnly)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["127.0.0.1", "localhost", "testserver"],
+    www_redirect=False,
+)
 app.include_router(router)
 writer = Lock()
 kernel = Reference()

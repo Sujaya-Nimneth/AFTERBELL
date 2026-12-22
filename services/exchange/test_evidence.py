@@ -59,6 +59,7 @@ def test_negative_requires_named_goal_and_no_other_failure():
     # Exercise classification only. This text is never emitted as evidence.
     goal = "settle\n    goal returns-clause-buyer_credit : test"
     for result, message in [
+        (1, goal),
         (None, goal),
         (0, goal),
         (1, "syntax error"),

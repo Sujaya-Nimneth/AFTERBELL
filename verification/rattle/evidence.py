@@ -46,6 +46,8 @@ def digest(kind):
                 "compare_traces.py",
                 "rattle.py",
                 "api.py",
+                "verified_session.py",
+                "local_only.py",
                 "agents.py",
                 "analytics.py",
                 "simulation.py",
@@ -112,12 +114,16 @@ def read(kind, folder):
                     or not data["checkerSha256"]
                 ):
                     return None
-        if data["sourceDigest"] != digest(kind) or data["revision"] != PIN:
+        if (
+            data["sourceDigest"] != digest(kind)
+            or data["revision"] != PIN
+            or data.get("assumptions") != ASSUMPTIONS
+        ):
             for target in data["targets"].values():
                 if target["outcome"] != "Unchecked":
                     target["outcome"] = "Stale"
         return data
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         return None
 
 

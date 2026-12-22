@@ -19,10 +19,13 @@ def expected_rejection(code, log):
     # A build error, a skipped proof or an unrelated open goal is not a witness.
     return (
         code == 1
-        and re.search(r"\bsettle\b", log)
+        and "The hypotheses hold, and the goal fails" in log
+        and "settle-ensures-buyer_credit" in log
+        and "specs.receives filled result" in log
+        and "2 = args.requested" in log
         and re.findall(r"(?m)^\s*goal ([\w-]+)", log) == ["returns-clause-buyer_credit"]
         and not re.search(
-            r"parse error|timed? out|resource limit|syntax error|--unproved|allow-holes",
+            r"parse error|timed? ?out|resource limit|out of memory|syntax error|--unproved|allow-holes",
             log,
             re.IGNORECASE,
         )
