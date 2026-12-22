@@ -125,7 +125,7 @@ one outstanding send and a three-second deadline. The client refreshes
 from HTTP on disconnect, replacement or sequence gap. Snapshots combine
 visual updates at about 10 Hz. History is bounded by 1,024 accepted commands,
 4,096 command IDs, 12 extra events and one in-memory session per scenario.
-There is no durable rewind, forking, fault injection or validated import.
+Use [Replay](REPLAY.md) to capture a durable copy, rewind, fork or import it.
 
 See [the successful fixture](../scenarios/flash-crash.json),
 [benchmarks](BENCHMARKS.md) and [verification scope](PROOFS.md).
