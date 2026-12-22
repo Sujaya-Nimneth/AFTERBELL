@@ -144,6 +144,7 @@ class Playback(Session):
 
 def advance(recipe, point, log, end, *, cursor=0, save=None, progress=None):
     """Only external commands are resubmitted. The agents regenerate their own orders."""
+    pool = {v: v for _, v in point.streams} if point else {}
     actions = {}
     for item in recipe.inputs:
         actions.setdefault(item.tick, []).append(item.command)
@@ -169,7 +170,7 @@ def advance(recipe, point, log, end, *, cursor=0, save=None, progress=None):
                 for command in orders.get(s.tick, []):
                     s.submit(command)
                 if save is not None and (s.tick % recipe.interval == 0 or s.complete):
-                    save[s.tick] = Checkpoint.capture(s)
+                    save[s.tick] = Checkpoint.capture(s, pool)
             if progress and s.tick % 10 == 0:
                 progress(s.tick)
             if s.tick >= end or s.complete:

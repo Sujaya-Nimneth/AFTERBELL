@@ -85,6 +85,14 @@ class Library:
         doc["points"] = {
             str(t): base64.b64encode(p.data).decode() for t, p in run.points.items()
         }
+        pool = {}
+        doc["streams"] = {
+            str(t): [
+                [name, pool.setdefault(words, len(pool))] for name, words in p.streams
+            ]
+            for t, p in run.points.items()
+        }
+        doc["words"] = list(pool)
         data = canonical(doc)
         if len(data) > DISK_LIMIT:
             raise ValueError("Recording exceeds local size limit")
@@ -114,12 +122,20 @@ class Library:
                 doc = json.loads(data)
                 recipe = Recipe.model_validate(doc["recipe"])
                 points = {
-                    int(t): Checkpoint(int(t), doc["hashes"][t], base64.b64decode(raw))
+                    int(t): Checkpoint(
+                        int(t),
+                        doc["hashes"][t],
+                        base64.b64decode(raw),
+                        tuple(
+                            (name, doc["words"][i])
+                            for name, i in doc.get("streams", {}).get(t, [])
+                        ),
+                    )
                     for t, raw in doc["points"].items()
                 }
                 run = Recording(recipe, points, doc["journal"])
                 run.seek(run.end)
-            except (OSError, KeyError, ValueError, TypeError) as e:
+            except (OSError, KeyError, IndexError, ValueError, TypeError) as e:
                 raise ValueError("Missing, corrupt or incompatible recording") from e
             self.remember(key, run)
             return run

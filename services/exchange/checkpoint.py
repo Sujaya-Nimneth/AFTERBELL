@@ -93,17 +93,33 @@ class Checkpoint:
     tick: int
     sha: str
     data: bytes
+    # MT19937 retains 624 words between twists. Only the cursor usually changes.
+    streams: tuple[tuple[str, str], ...] = ()
 
     @classmethod
-    def capture(cls, s):
-        raw = canonical(economic(s, journal(s)))
-        return cls(s.tick, hashlib.sha256(raw).hexdigest(), zlib.compress(raw, 1))
+    def capture(cls, s, pool=None):
+        state = economic(s, journal(s))
+        sha = digest(state)
+        if pool is None:
+            pool = {}
+        streams = []
+        # 624 four-byte words end exactly at a Base64 block boundary.
+        split = (MT.size - 4) // 3 * 4
+        for name, agent in state["agents"].items():
+            packed = agent["random"][1]
+            words = packed[:split]
+            streams.append((name, pool.setdefault(words, words)))
+            agent["random"][1] = packed[split:]
+        return cls(s.tick, sha, zlib.compress(canonical(state), 1), tuple(streams))
 
     def restore(self, log, kind=Session):
-        raw = zlib.decompress(self.data)
-        if hashlib.sha256(raw).hexdigest() != self.sha:
+        data = json.loads(zlib.decompress(self.data))
+        for name, words in self.streams:
+            random = data["agents"][name]["random"]
+            random[1] = words + random[1]
+        data["stats"]["bars"] = {int(k): v for k, v in data["stats"]["bars"].items()}
+        if digest(data) != self.sha:
             raise ValueError("Checkpoint digest mismatch")
-        data = json.loads(raw)
         if (
             data["checkpointVersion"] != 1
             or data["model"] != MODEL
@@ -143,9 +159,7 @@ class Checkpoint:
         stats = data["stats"]
         vars(s.stats).update(stats)
         s.stats.positions = {k: Position(**v) for k, v in stats["positions"].items()}
-        s.stats.bars = {
-            int(k): v for k, v in sorted(stats["bars"].items(), key=lambda p: int(p[0]))
-        }
+        s.stats.bars = dict(sorted(stats["bars"].items()))
         b = s.book = State(s.opening)
         b.accounts = {k: Balance(**v) for k, v in data["accounts"].items()}
         b.bids, b.asks = [list(map(tuple, data[k])) for k in ("bids", "asks")]

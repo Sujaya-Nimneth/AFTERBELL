@@ -50,3 +50,8 @@ benchmark:
 
 market-smoke:
 	node tests/market.mjs
+
+.PHONY: replay-benchmark
+replay-benchmark:
+	$(EXCHANGE)/.venv/bin/python $(EXCHANGE)/benchmark_replay.py
+
