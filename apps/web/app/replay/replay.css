@@ -119,3 +119,42 @@
   opacity: 0.55;
   transition: opacity 0.1s 0.12s;
 }
+.research table[aria-label="Comparison"] caption {
+  display: none;
+}
+@media (max-width: 700px) {
+  .research table[aria-label="Comparison"] caption {
+    display: block;
+    text-align: left;
+    font: 13px var(--mono);
+  }
+  .research table[aria-label="Comparison"],
+  .research table[aria-label="Comparison"] tbody {
+    display: block;
+  }
+  .research table[aria-label="Comparison"] thead {
+    display: none;
+  }
+  .research table[aria-label="Comparison"] tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    margin-top: 10px;
+  }
+  .research table[aria-label="Comparison"] td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    height: 27px;
+  }
+  .research table[aria-label="Comparison"] td:first-child {
+    grid-column: 1/-1;
+    font-weight: 650;
+  }
+  .research table[aria-label="Comparison"] td[data-label]:before {
+    content: attr(data-label);
+    color: var(--muted);
+    font: 11px var(--font-geist-sans);
+  }
+}

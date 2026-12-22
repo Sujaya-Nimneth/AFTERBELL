@@ -958,3 +958,84 @@
     transition: none;
   }
 }
+.terminal .chartFoot select {
+  width: 130px;
+}
+.terminal .bookPane .headings span {
+  color: var(--muted);
+}
+.terminal .rail input {
+  border-block: 9px solid transparent;
+  background-clip: content-box !important;
+  box-sizing: content-box;
+}
+@media (max-width: 430px) {
+  .terminal .chartPane .paneHead {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  .terminal .chartPane .toggle button,
+  .terminal .intervals button {
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .terminal .markers .spacer {
+    display: none;
+  }
+  .terminal .markers:has(.lucide-git-fork) small {
+    display: none;
+  }
+  .terminal .chartPane .paneHead small {
+    font-size: 10.5px;
+  }
+  .terminal .tabList button {
+    font-size: 11.5px;
+    padding-inline: 1px;
+  }
+  .terminal .auditHead {
+    padding-inline: 8px;
+  }
+}
+.terminal .auditHead {
+  flex-shrink: 0;
+}
+.terminal .tabList {
+  flex-shrink: 0;
+}
+.terminal .scroll {
+  min-height: 0;
+}
+.terminal .level {
+  grid-template-columns: minmax(max-content, 1.25fr) 1fr 1fr;
+}
+.terminal .detailPane dd {
+  min-width: 0;
+}
+.terminal .detailPane dd button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 690px) {
+  .terminal .scroll td:first-child {
+    width: 100%;
+  }
+  .terminal .scroll td {
+    gap: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+    min-height: 23px;
+  }
+  .terminal .scroll td button {
+    min-height: 23px;
+  }
+  .terminal .scroll tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .terminal .scroll td:before {
+    flex-shrink: 0;
+  }
+  .terminal .manual input {
+    font-size: 16px;
+  }
+}

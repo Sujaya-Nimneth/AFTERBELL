@@ -118,6 +118,7 @@ export function Detail({
           className="manual"
           onSubmit={(ev) => {
             ev.preventDefault();
+            if (locked || s.halted) return;
             const data = new FormData(ev.currentTarget),
               qty = parseQuantity(String(data.get("qty"))),
               limitCents = parsePrice(String(data.get("price")));
@@ -282,7 +283,7 @@ export function Detail({
           {fork ? (
             <button
               className="outline"
-              disabled={s.tick < fork.tick && !d.event}
+              disabled={d.busy || !d.online}
               onClick={() => d.go(Math.max(s.tick, fork.tick))}
             >
               Return to branch ticket

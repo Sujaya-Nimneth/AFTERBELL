@@ -254,3 +254,34 @@
     width: 100%;
   }
 }
+.sharedCursor {
+  display: none;
+}
+@media (max-width: 960px) {
+  .research .sharedCursor {
+    display: grid;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: 9px;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sharedCursor > div {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    font-size: 12px;
+    align-items: center;
+  }
+  .sharedCursor span:last-child {
+    color: var(--muted);
+  }
+}
+@media (max-width: 600px) {
+  .research .steps button {
+    font-size: 11px;
+    padding: 7px 3px;
+    min-height: 38px;
+  }
+}

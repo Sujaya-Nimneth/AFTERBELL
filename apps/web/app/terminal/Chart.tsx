@@ -77,7 +77,7 @@ export function Chart({
   const bar = hover
     ? bars.find((b) => b.tick === Math.floor(pointer / interval) * interval)
     : bars.at(-1);
-  const col = cols.findLast((c) => c.tick <= pointer);
+  const col = cols.findLast((c) => c.tick <= pointer && pointer - c.tick < 5);
   const levels = [
     ...new Set([
       ...cols.flatMap((c) => [...c.bids, ...c.asks].map(([p]) => p)),
@@ -125,8 +125,8 @@ export function Chart({
         " · Volume " +
         bar.qty
       : "No executions in this interval";
-  const labels = width < 500 ? 4 : 8;
-  const spacing = Math.max(30, Math.ceil(end / labels / 30) * 30);
+  const labels = Math.max(2, Math.floor(w / 54));
+  const spacing = end <= 120 ? 30 : Math.ceil(end / labels / 60) * 60;
   const empty = heat ? !levels.length : !bars.length;
   return (
     <section className="chartPane">
@@ -218,7 +218,7 @@ export function Chart({
               );
               if (heat) {
                 const c = cols.findLast((c) => c.tick <= tick);
-                if (c) d.go(c.tick);
+                if (c && tick - c.tick < 5) d.go(c.tick);
               } else {
                 const b = bars.find(
                   (b) => b.tick === Math.floor(tick / interval) * interval,
@@ -235,7 +235,7 @@ export function Chart({
               <g key={t}>
                 <path d={"M" + x(t) + " 8V" + (h + 10)} stroke="var(--grid)" />
                 <text x={Math.max(6, x(t) - 17)} y={height - 5}>
-                  {time(t).slice(0, spacing < 60 ? 8 : 5)}
+                  {time(t).slice(0, spacing === 30 ? 8 : 5)}
                 </text>
               </g>
             ))}
@@ -345,7 +345,7 @@ export function Chart({
                 >
                   <path
                     d={"M12 0h" + w}
-                    stroke="currentColor"
+                    stroke={s.last! >= 10000 ? up : down}
                     opacity=".6"
                     strokeDasharray="4 4"
                   />

@@ -2,7 +2,15 @@
 import { useState, useEffect } from "react";
 import { StepForward, StepBack, GitFork, RotateCcw } from "lucide-react";
 import Experiment from "../Experiment";
-import { dollars, owners, names, Snapshot, KernelInfo, Owner } from "../market";
+import {
+  dollars,
+  owners,
+  names,
+  Snapshot,
+  KernelInfo,
+  Owner,
+  time,
+} from "../market";
 
 const faults = {
   shares: "Four phantom shares",
@@ -435,7 +443,7 @@ export default function Lab() {
                     : left.commands.at(-1)?.id +
                       " · " +
                       left.commands.at(-1)?.order}
-                  {i === data.first ? " ↯" : ""}
+                  {i === data.first ? " · Failure" : ""}
                 </button>
               ))}
             </div>
@@ -481,6 +489,32 @@ export default function Lab() {
               </div>
               <Why data={data} fault={fault} />
             </section>
+          )}
+          {fault === "shares" && (
+            <div className="sharedCursor">
+              <b>
+                Buyer B · {time(n)} · {cmd?.id ?? "Opening"}
+              </b>
+              {[frame.left, frame.right].map((state, index) => (
+                <div
+                  key={index}
+                  className={index && rejected ? "danger" : "trade-print"}
+                >
+                  <span>
+                    {index
+                      ? rejected
+                        ? "Rejected candidate"
+                        : "Experimental"
+                      : "Correct branch"}
+                  </span>
+                  <strong>{state.accounts.B.freeShares} sh</strong>
+                  <span>{dollars(state.accounts.B.heldCash)} held</span>
+                </div>
+              ))}
+              {frame.right.sequence < n && (
+                <small>Candidate frozen at c{frame.right.sequence}</small>
+              )}
+            </div>
           )}
           <div className="pair">
             <Ledger

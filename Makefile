@@ -58,3 +58,7 @@ replay-benchmark:
 .PHONY: replay-smoke
 replay-smoke:
 	node tests/replay.mjs
+
+.PHONY: terminal-smoke
+terminal-smoke:
+	node tests/terminal.mjs
