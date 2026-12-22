@@ -1,5 +1,6 @@
 """Incremental, read-only accounting over committed fills."""
 
+from copy import copy
 from dataclasses import dataclass
 from math import log, sqrt
 
@@ -46,6 +47,14 @@ class Analytics:
         self.peak = 0
         self.drawdown = self.variance = 0
         self.activity = {}
+
+    def stage(self):
+        # Marking a fill changes every position and at most the active bar.
+        other = copy(self)
+        other.positions = {k: Position(**vars(v)) for k, v in self.positions.items()}
+        other.bars = {k: v.copy() for k, v in self.bars.items()}
+        other.activity = self.activity.copy()
+        return other
 
     def record(self, tick, fill, buyer, seller):
         p, q = fill["priceCents"], fill["qty"]

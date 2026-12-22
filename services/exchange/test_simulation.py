@@ -198,3 +198,27 @@ def test_non_default_seed_and_empty_intervals():
     assert s.snapshot()["ohlc"]["high"] == max(f["priceCents"] for f in s.book.fills)
     idle = run(Session(Scenario(preset="Normal session", mix={"value": 1})))
     assert idle.snapshot()["bars"] == [] and idle.snapshot()["ohlc"] is None
+
+
+def test_interrupted_analytics_cannot_publish_a_partial_trade(monkeypatch):
+    from analytics import Analytics
+    from checkpoint import state_hash
+
+    s = Session(Scenario(preset="Normal session", mix={"noise": 1}))
+    s.submit(order("offer", "sell", 9300, 3, "noise-1"))
+    before = state_hash(s)
+    command = order("trigger", "buy", 10000, 5)
+    original = Analytics.record
+
+    def interrupted(self, *args):
+        original(self, *args)
+        raise InterruptedError("after recording")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Analytics, "record", interrupted)
+        with pytest.raises(InterruptedError):
+            s.submit(command)
+    assert state_hash(s) == before
+    s.submit(command)
+    assert s.halted and s.book.volume == 3 and len(s.stats.bars) == 1
+    assert [e["kind"] for e in s.events[-4:]] == ["limit", "fill", "halt", "release"]

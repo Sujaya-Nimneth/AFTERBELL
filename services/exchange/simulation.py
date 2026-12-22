@@ -89,10 +89,24 @@ class Session:
             return result
         if self.frozen or self.complete:
             raise Rejected("CLOSED", "Session ended. Create a new session.")
+        # The writer publishes only on return. Roll back the event suffix and
+        # staged accounting together if any post-match operation fails.
+        before, stats = self.book, self.stats
+        armed, until, running = self.armed, self.halt_until, self.running
+        start = len(self.events)
+        try:
+            return self._commit(c, before)
+        except BaseException:
+            self.book, self.stats = before, stats
+            self.armed, self.halt_until, self.running = armed, until, running
+            del self.events[start:]
+            self.receipts.pop(c.id, None)
+            raise
+
+    def _commit(self, c, before):
         try:
             if self.halted and not isinstance(c, Cancel):
                 raise Rejected("HALTED", "Only cancellations during the halt.")
-            before = self.book
             self.book = transition(
                 before, c, self.kernel, breaker=self.breaker if self.armed else None
             )
@@ -115,7 +129,14 @@ class Session:
                 reason=order.closeReason,
                 sideOfOrder=order.limit.side,
             )
-            for fill in self.book.fills[len(before.fills) :]:
+            fills = self.book.fills[len(before.fills) :]
+            if fills:
+                self.stats = self.stats.stage()
+                postings = {}
+                for row in self.book.ledger[len(before.ledger) :]:
+                    if row["trade"]:
+                        postings.setdefault(row["trade"], []).append(row)
+            for fill in fills:
                 buyer, seller = c.owner, self.book.orders[fill["maker"]].limit.owner
                 if fill["side"] == "sell":
                     buyer, seller = seller, buyer
@@ -126,11 +147,7 @@ class Session:
                     fill=fill,
                     buyer=buyer,
                     seller=seller,
-                    postings=[
-                        row
-                        for row in self.book.ledger[len(before.ledger) :]
-                        if row["trade"] == fill["id"]
-                    ],
+                    postings=postings[fill["id"]],
                 )
                 if self.armed and self.breaker.trips(fill["priceCents"]):
                     self.armed = False
