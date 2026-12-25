@@ -335,13 +335,7 @@ export function Proof({ info }: { info?: KernelInfo }) {
     </div>
   );
 }
-export const tabs = [
-  "Trade tape",
-  "Orders",
-  "Accounts",
-  "Ledger",
-  "Verification",
-];
+const tabs = ["Trade tape", "Orders", "Accounts", "Ledger", "Verification"];
 type Hold = Balance & { command: string; owner: string; reason: string };
 function useHolds(s: Screen, enabled: boolean, runId?: string) {
   const live = "sessionId" in s;

@@ -3,9 +3,9 @@ import { kernelInfo, KernelInfo } from "../market";
 import { Frame, request, useFeed } from "../shock/feed";
 import { Entry, load, record, Run, View } from "../replay/recording";
 
-export type Column = Pick<Frame, "tick" | "bids" | "asks">;
+type Column = Pick<Frame, "tick" | "bids" | "asks">;
 export type Screen = View | Frame;
-export type Cursor = { tick: number; event: number };
+type Cursor = { tick: number; event: number };
 type History = { run: Run; columns: Column[]; view: View; event: number };
 const seek = (id: string, { tick, event }: Cursor, signal: AbortSignal) =>
   load<View>("/" + id + "/seek?tick=" + tick + "&event=" + event, signal);
@@ -271,7 +271,6 @@ export function useSession() {
     events,
     visible,
     columns: isLive ? samples : (history?.columns ?? []),
-    reload,
     resetLive: async () => {
       if (!live) return;
       wait(true);

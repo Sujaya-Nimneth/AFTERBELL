@@ -232,7 +232,6 @@ function Timeline({
     );
     return () => clearInterval(timer);
     // Rebase only on transport changes. The timer itself advances tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, speed, end]);
   const entries = active.events;
   const index = event || entries.findLast((e) => e.tick <= tick)?.sequence || 1;
@@ -621,7 +620,6 @@ export default function Replay() {
       window.clearTimeout(start);
       job.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <Experiment>

@@ -72,6 +72,7 @@ lint:
 	$(UV) tool run ruff@0.17.8 check services verification dev.py
 	$(UV) tool run ruff@0.8.6 format --check services verification dev.py
 	npx --yes prettier@3.10.3 --check apps/web/app apps/web/next.config.ts tests/*.mjs
+	$(MAKE) dead-code
 
 dead-code:
 	cd $(WEB) && npx --yes knip@5.88.1
