@@ -9,17 +9,16 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "lucide-react": "^0.577.0",
     "next": "16.5.3",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "geist": "^1.4.2",
-    "lucide-react": "^0.577.0"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5.9.3",
-    "playwright": "^1.58.0"
+    "playwright": "^1.58.0",
+    "typescript": "^5.9.3"
   }
 }

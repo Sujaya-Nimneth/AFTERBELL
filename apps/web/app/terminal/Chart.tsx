@@ -39,9 +39,11 @@ function candles(events: Entry[], interval: number) {
   }
   return [...bars.values()];
 }
+
 const price = (p: number) => (p / 100).toFixed(2);
 const up = "var(--bid)",
   down = "var(--ask)";
+
 export function Chart({
   desk: d,
   s,
@@ -63,8 +65,8 @@ export function Chart({
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
-  const w = Math.max(100, width - 72),
-    h = Math.max(100, height - 34);
+  const w = Math.max(100, width - 74),
+    h = Math.max(100, height - 36);
   const prints = useMemo(() => d.visible.filter((e) => e.fill), [d.visible]);
   const bars = useMemo(() => candles(prints, interval), [prints, interval]);
   const { cols, levels, positions, maxDepth } = useMemo(() => {
@@ -110,7 +112,7 @@ export function Chart({
     lo = Math.min(...bars.map((b) => b.low));
   const delta = Math.max(1, Math.ceil((hi - lo) / 6));
   const top = bars.length ? hi + delta : 10004;
-  const y = (p: number) => 10 + ((top - p) / (delta * 8)) * h * 0.75;
+  const y = (p: number) => 12 + ((top - p) / (delta * 8)) * h * 0.74;
   const max = Math.max(1, ...bars.map((b) => b.qty));
   const active = d.event ? d.events[d.event - 1] : undefined;
   const cursorX = hover ? x(pointer) : active ? x(active.tick) : undefined;
@@ -137,30 +139,139 @@ export function Chart({
         " · Volume " +
         bar.qty
       : "No executions in this interval";
-  const labels = Math.max(2, Math.floor(w / 54));
+  const labels = Math.max(2, Math.floor(w / 58));
   const spacing = end <= 120 ? 30 : Math.ceil(end / labels / 60) * 60;
   const empty = heat ? !levels.length : !bars.length;
-  // Crosshairs and readouts change on each pointer move. The book and bars do not.
-  const plot = useMemo(
-    () => (
+
+  // Calibrated ruler ticks & forensic callout annotations (memoized with plot)
+  const shockEv = d.events.find(
+    (e) => e.kind === "news" && e.tick === s.config.shock,
+  );
+  const haltEv = d.events.find((e) => e.kind === "halt");
+  const reopenEv = d.events.find((e) => e.kind === "reopen");
+  const forkTick = d.run?.recipe.fork?.tick;
+
+  const plot = useMemo(() => {
+    // Build bottom X-axis calibration ruler (major + minor vernier ticks)
+    const tickCount = Math.ceil(end / spacing);
+    let xMajor = "",
+      xMinor = "";
+    const axisY = h + 10;
+    for (let i = 0; i <= tickCount; i++) {
+      const t = i * spacing;
+      if (t <= end) {
+        const px = x(t);
+        xMajor += `M${px.toFixed(1)} ${axisY}v6`;
+      }
+      if (i < tickCount) {
+        for (let m = 1; m < 4; m++) {
+          const mt = t + (spacing * m) / 4;
+          if (mt < end) {
+            const mpx = x(mt);
+            xMinor += `M${mpx.toFixed(1)} ${axisY}v3`;
+          }
+        }
+      }
+    }
+
+    // Build right Y-axis calibration ruler ticks for candle mode
+    let yMajor = "",
+      yMinor = "";
+    const rightX = 12 + w;
+    if (!heat) {
+      for (let i = 0; i < 9; i++) {
+        const py = y(top - i * delta);
+        yMajor += `M${rightX.toFixed(1)} ${py.toFixed(1)}h5`;
+        if (i < 8) {
+          const midY = y(top - (i + 0.5) * delta);
+          yMinor += `M${rightX.toFixed(1)} ${midY.toFixed(1)}h2.5`;
+        }
+      }
+    }
+
+    // Oscilloscope close trace path through visible bars
+    const tracePath =
+      !heat && bars.length > 1
+        ? bars
+            .map(
+              (b, idx) =>
+                (idx ? "L" : "M") +
+                (x(b.tick) + span / 2).toFixed(1) +
+                " " +
+                y(b.close).toFixed(1),
+            )
+            .join("")
+        : "";
+
+    // Event callout markers visible in candle mode (rendered AFTER data bars)
+    const annotations: {
+      label: string;
+      tick: number;
+      tone: "paper" | "brick";
+    }[] = [];
+    if (!heat) {
+      if (shockEv && shockEv.tick <= s.tick)
+        annotations.push({
+          label: "SHOCK",
+          tick: shockEv.tick,
+          tone: "paper",
+        });
+      if (haltEv && haltEv.tick <= s.tick && haltEv.tick !== shockEv?.tick)
+        annotations.push({
+          label: "HALT",
+          tick: haltEv.tick,
+          tone: "brick",
+        });
+      else if (haltEv && haltEv.tick <= s.tick && shockEv) {
+        annotations[annotations.length - 1] = {
+          label: "SHOCK · HALT",
+          tick: haltEv.tick,
+          tone: "paper",
+        };
+      }
+      if (reopenEv && reopenEv.tick <= s.tick)
+        annotations.push({
+          label: "REOPEN",
+          tick: reopenEv.tick,
+          tone: "paper",
+        });
+      if (forkTick != null && forkTick <= s.tick)
+        annotations.push({
+          label: "FORK",
+          tick: forkTick,
+          tone: "paper",
+        });
+    }
+
+    const refPriceY = !heat ? y(10000) : null;
+    const showRefLine =
+      refPriceY !== null && refPriceY >= 14 && refPriceY <= h * 0.78;
+    const volBase = h * 0.79 + 10;
+
+    return (
       <>
         {Array.from(
           { length: Math.ceil(end / spacing) },
           (_, i) => i * spacing,
         ).map((t) => (
           <g key={t}>
-            <path d={"M" + x(t) + " 8V" + (h + 10)} stroke="var(--grid)" />
-            <text x={Math.max(6, x(t) - 17)} y={height - 5}>
+            <path d={"M" + x(t) + " 10V" + axisY} stroke="var(--grid)" />
+            <text x={Math.max(12, x(t) - 17)} y={height - 3}>
               {time(t).slice(0, spacing === 30 ? 8 : 5)}
             </text>
           </g>
         ))}
+        <path d={`M12 ${axisY}h${w}`} stroke="var(--edge)" strokeWidth="1" />
+        {xMinor && (
+          <path d={xMinor} stroke="var(--line-strong)" opacity="0.5" />
+        )}
+        {xMajor && <path d={xMajor} stroke="var(--muted)" opacity="0.65" />}
         {heat ? (
           <>
             {levels.map(
               (p, i) =>
                 i % Math.ceil(18 / stride) === 0 && (
-                  <text key={p} x={width - 6} textAnchor="end" y={row(p) + 3}>
+                  <text key={p} x={width - 4} textAnchor="end" y={row(p) + 4}>
                     {price(p)}
                   </text>
                 ),
@@ -180,7 +291,7 @@ export function Chart({
                       )}
                       height={Math.max(0.7, stride - 0.4)}
                       fill={k ? down : up}
-                      opacity={0.12 + 0.82 * Math.sqrt(q / maxDepth)}
+                      opacity={0.14 + 0.76 * Math.sqrt(q / maxDepth)}
                     />
                   )),
                 )}
@@ -191,9 +302,9 @@ export function Chart({
                 key={e.sequence}
                 cx={x(e.tick)}
                 cy={row(e.fill!.priceCents)}
-                r={2.7}
-                fill="white"
-                stroke="#12171a"
+                r={2.5}
+                fill="var(--paper)"
+                stroke="#0c1116"
                 onClick={(ev) => {
                   ev.stopPropagation();
                   choose(e);
@@ -206,45 +317,147 @@ export function Chart({
             {Array.from({ length: 9 }, (_, i) => top - i * delta).map((p) => (
               <g key={p}>
                 <path d={"M12 " + y(p) + "h" + w} stroke="var(--grid)" />
-                {Math.abs(y(p) - y(s.last!)) > 16 && (
-                  <text textAnchor="end" x={width - 7} y={y(p) + 4}>
+                {Math.abs(y(p) - y(s.last!)) > 17 && (
+                  <text textAnchor="end" x={width - 4} y={y(p) + 4}>
                     {price(p)}
                   </text>
                 )}
               </g>
             ))}
+            <path
+              d={`M${rightX} 10V${axisY}`}
+              stroke="var(--edge)"
+              strokeWidth="1"
+            />
+            {yMinor && (
+              <path d={yMinor} stroke="var(--line-strong)" opacity="0.5" />
+            )}
+            {yMajor && <path d={yMajor} stroke="var(--muted)" opacity="0.65" />}
+            {showRefLine && (
+              <path
+                d={`M12 ${refPriceY.toFixed(1)}h${w}`}
+                stroke="var(--line-strong)"
+                strokeDasharray="3 4"
+                opacity="0.8"
+              />
+            )}
+            <path
+              d={`M12 ${volBase.toFixed(1)}h${w}`}
+              stroke="var(--grid)"
+              strokeDasharray="2 3"
+            />
+            {tracePath && (
+              <path
+                d={tracePath}
+                fill="none"
+                stroke={up}
+                strokeWidth={1.05}
+                opacity={0.34}
+              />
+            )}
             {bars.map((b) => {
-              const color = b.close >= b.open ? up : down,
-                cx = x(b.tick) + span / 2,
-                bw = Math.min(22, Math.max(1.6, span * 0.67)),
-                vol = (h * 0.16 * b.qty) / max;
+              const bull = b.close >= b.open;
+              const color = bull ? up : down;
+              const cx = x(b.tick) + span / 2;
+              const bw = Math.min(18, Math.max(2, span * 0.62));
+              const vol = (h * 0.15 * b.qty) / max;
+              const bodyTop = Math.min(y(b.open), y(b.close));
+              const bodyBot = Math.max(y(b.open), y(b.close));
+              const bodyH = Math.max(2, bodyBot - bodyTop);
               return (
-                <g key={b.tick} fill={color}>
+                <g key={b.tick}>
                   <path
-                    d={"M" + cx + " " + y(b.high) + "V" + y(b.low)}
+                    d={
+                      `M${cx.toFixed(1)} ${y(b.high).toFixed(1)}V${bodyTop.toFixed(1)}` +
+                      `M${cx.toFixed(1)} ${(bodyTop + bodyH).toFixed(1)}V${y(b.low).toFixed(1)}`
+                    }
+                    stroke={color}
+                    strokeWidth={1.15}
+                  />
+                  <rect
+                    x={cx - bw / 2}
+                    y={bodyTop}
+                    width={bw}
+                    height={bodyH}
+                    rx={0.5}
+                    fill={bull ? "var(--surface)" : "rgba(207, 108, 112, 0.25)"}
                     stroke={color}
                     strokeWidth={1.25}
                   />
                   <rect
                     x={cx - bw / 2}
-                    y={Math.min(y(b.open), y(b.close)) - 1}
                     width={bw}
-                    height={Math.max(2, Math.abs(y(b.close) - y(b.open)) + 1)}
-                    rx={0.65}
-                  />
-                  <rect
-                    x={cx - bw / 2}
-                    width={bw}
-                    y={h + 10 - vol}
+                    y={axisY - vol}
                     height={vol}
-                    opacity={0.46}
+                    fill={color}
+                    opacity={0.34}
                   />
                 </g>
               );
             })}
-            <text x="15" y={h * 0.82 + 10}>
+            <text className="chartMicro" x="16" y={volBase + 13}>
               Volume
             </text>
+            {w > 340 && (
+              <g className="calStamp" opacity="0.72">
+                <path
+                  d={`M16 ${(volBase - 18).toFixed(1)}v12h96`}
+                  fill="none"
+                  stroke="var(--line-strong)"
+                  strokeWidth="1"
+                  strokeDasharray="2 2"
+                />
+                <text x="22" y={volBase - 9}>
+                  CALIBRATION REF. {s.config.seed}
+                </text>
+              </g>
+            )}
+            {annotations.map((ann, idx) => {
+              const ax = x(ann.tick);
+              const tagW = ann.label.length * 6.8 + 14;
+              const tagX = Math.min(
+                rightX - tagW - 4,
+                Math.max(16, ax - tagW / 2),
+              );
+              const tagY = 14 + (idx % 2) * 20;
+              return (
+                <g key={ann.label + ann.tick}>
+                  <path
+                    d={`M${ax.toFixed(1)} ${tagY + 16}V${axisY}`}
+                    stroke={
+                      ann.tone === "brick" ? "var(--ask)" : "var(--paper-edge)"
+                    }
+                    strokeDasharray="2 3"
+                    opacity="0.55"
+                  />
+                  <rect
+                    x={tagX}
+                    y={tagY}
+                    width={tagW}
+                    height={16}
+                    rx={2}
+                    fill={
+                      ann.tone === "brick" ? "var(--brick-bg)" : "var(--paper)"
+                    }
+                    stroke={
+                      ann.tone === "brick"
+                        ? "var(--brick-rule)"
+                        : "var(--paper-edge)"
+                    }
+                  />
+                  <text
+                    className={
+                      ann.tone === "brick" ? "annTagBrick" : "annTagPaper"
+                    }
+                    x={tagX + tagW / 2}
+                    y={tagY + 11.5}
+                    textAnchor="middle"
+                  >
+                    {ann.label}
+                  </text>
+                </g>
+              );
+            })}
             <g
               transform={"translate(0 " + y(s.last!) + ")"}
               fill={s.last! >= 10000 ? up : down}
@@ -252,20 +465,33 @@ export function Chart({
               <path
                 d={"M12 0h" + w}
                 stroke={s.last! >= 10000 ? up : down}
-                opacity=".6"
-                strokeDasharray="4 4"
+                opacity="0.55"
+                strokeDasharray="3 4"
               />
-              <rect x={w + 12} y="-10" width="59" height="20" rx="3" />
-              <text className="priceTag" x={w + 41} textAnchor="middle" y="4">
+              <rect x={w + 13} y="-9.5" width="60" height="19" rx="2" />
+              <text className="priceTag" x={w + 43} textAnchor="middle" y="4">
                 {price(s.last!)}
               </text>
             </g>
           </>
         )}
       </>
-    ),
-    [bars, cols, prints, s, heat, interval, width, height, choose],
-  );
+    );
+  }, [
+    bars,
+    cols,
+    prints,
+    s,
+    heat,
+    interval,
+    width,
+    height,
+    choose,
+    shockEv,
+    haltEv,
+    reopenEv,
+    forkTick,
+  ]);
   return (
     <section className="chartPane">
       <div className="paneHead">
@@ -371,14 +597,15 @@ export function Chart({
               <path
                 stroke="var(--gold)"
                 strokeDasharray="3 3"
-                d={"M" + cursorX + " 5V" + (h + 10)}
+                opacity="0.85"
+                d={"M" + cursorX + " 10V" + (h + 10)}
               />
             )}
             {hover && (
               <path
                 d={"M12 " + hover.y + "h" + w}
-                stroke="#c4d1d8"
-                opacity=".6"
+                stroke="var(--muted)"
+                opacity="0.55"
                 strokeDasharray="3 3"
               />
             )}
@@ -388,8 +615,8 @@ export function Chart({
                 cy={
                   heat ? row(active.fill.priceCents) : y(active.fill.priceCents)
                 }
-                r="5"
-                fill="#10151b"
+                r="4.5"
+                fill="var(--surface)"
                 stroke="var(--gold)"
                 strokeWidth="2"
               />
@@ -398,8 +625,12 @@ export function Chart({
         )}
       </div>
       <div className="chartFoot">
-        <span>{heat ? "Resting shares" : "Harbour Works"}</span>
-        <span>{heat ? "Bid / Ask" : "Vol " + s.volume}</span>
+        <span className="chartSource">
+          {heat ? "Resting shares" : "Harbour Works"}
+        </span>
+        <span className="chartMeta">
+          {heat ? "Bid / Ask" : "Vol " + s.volume}
+        </span>
         <div className="spacer" />
         <select
           aria-label={heat ? "Inspect depth sample" : "Inspect candle"}

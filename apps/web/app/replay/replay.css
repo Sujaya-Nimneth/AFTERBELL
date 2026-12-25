@@ -3,12 +3,14 @@
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
+
 .research .import-file {
   position: relative;
-  color: var(--blue);
-  font-weight: 550;
+  color: var(--teal);
+  font-weight: 500;
   cursor: pointer;
 }
+
 .import-file input {
   position: absolute;
   inset: 0;
@@ -16,29 +18,44 @@
   width: 100%;
   cursor: pointer;
 }
+
 .import-file:focus-within {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--amber);
 }
+
 .research .timecode {
-  font: 20px var(--mono);
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   margin-right: 6px;
 }
+
 .research .alternate {
-  color: #f5bf69;
+  color: var(--amber);
 }
+
 .research .prints {
   display: flex;
-  height: 100px;
+  height: 104px;
   gap: 10px;
   margin: 13px 4px 0 0;
+  padding: 6px 8px;
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
+
 .prints > div {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font: 11px var(--mono);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+
 .research .prints svg {
   width: auto;
   flex: 1;
@@ -46,87 +63,114 @@
   height: 100%;
   cursor: crosshair;
 }
+
 .research input[type="range"] {
   cursor: pointer;
   flex: 1;
-  accent-color: var(--blue);
+  accent-color: var(--teal);
   padding: 0;
 }
+
 .research .landmarks {
   margin-top: 10px;
   gap: 6px;
 }
+
 .research .landmarks :is(button, select) {
   padding: 5px 8px;
   font-size: 12px;
 }
+
 .research table[aria-label="Comparison"] {
   margin: 12px 0 0;
 }
+
 .research .positions,
 .research .tape-list,
 .research details > form,
 .research section:not(.breach) > details {
   margin: 12px 0;
 }
+
 .research .positions .overflow {
   max-height: 300px;
 }
+
 .tape-list button {
   width: 100%;
   display: grid;
-  grid-template-columns: 44px 70px minmax(0, 1fr);
+  grid-template-columns: 46px 72px minmax(0, 1fr);
   text-align: left;
   border: none;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgba(33, 44, 54, 0.72);
   border-radius: 0;
   background: none;
-  padding: 6px 3px;
-  font: 12px var(--mono);
+  padding: 6px 4px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
   justify-content: start;
 }
+
+.tape-list button[aria-pressed="true"] {
+  background: var(--teal-deep);
+  border-left: 2px solid var(--teal);
+  color: var(--ink);
+}
+
 .tape-list button span:not(:last-child) {
   color: var(--muted);
 }
+
 .tape-list button span:last-child {
   overflow-wrap: anywhere;
 }
+
 .research .resting {
   max-height: 245px;
 }
+
 .research .resting button {
-  color: var(--blue);
+  color: var(--teal);
   border: 0;
   background: none;
   padding: 0;
   margin-left: auto;
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
 }
+
 @media (max-width: 600px) {
   .tape-list button {
-    font-size: 11px;
-    grid-template-columns: 30px 58px minmax(0, 1fr);
+    font-size: 11.5px;
+    grid-template-columns: 36px 60px minmax(0, 1fr);
   }
   .research .library {
     gap: 10px;
   }
 }
+
 .research .library select[aria-label="Saved recordings"] {
   width: 180px;
 }
+
 .restoring {
   pointer-events: none;
   opacity: 0.55;
-  transition: opacity 0.1s 0.12s;
+  transition: opacity 0.12s var(--ease) 0.1s;
 }
+
 .research table[aria-label="Comparison"] caption {
   display: none;
 }
+
 @media (max-width: 700px) {
   .research table[aria-label="Comparison"] caption {
     display: block;
     text-align: left;
-    font: 13px var(--mono);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
   .research table[aria-label="Comparison"],
   .research table[aria-label="Comparison"] tbody {
@@ -150,11 +194,12 @@
   }
   .research table[aria-label="Comparison"] td:first-child {
     grid-column: 1/-1;
-    font-weight: 650;
+    font-weight: 600;
   }
   .research table[aria-label="Comparison"] td[data-label]:before {
     content: attr(data-label);
     color: var(--muted);
-    font: 11px var(--font-geist-sans);
+    font-family: var(--sans);
+    font-size: 11px;
   }
 }

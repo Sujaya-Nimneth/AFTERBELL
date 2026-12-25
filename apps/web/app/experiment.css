@@ -1,20 +1,37 @@
 .research-nav a,
 .research a,
 .research summary {
-  color: var(--blue);
+  color: var(--teal);
   text-decoration: none;
   cursor: pointer;
-  font-weight: 550;
+  font-weight: 500;
 }
-.research-nav a:hover,
+
+.research-nav a:not(.brand) {
+  color: var(--ink-soft);
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+  transition:
+    color 0.16s var(--ease),
+    border-color 0.16s var(--ease);
+}
+
+.research-nav a:not(.brand):hover {
+  color: var(--teal);
+  border-bottom-color: var(--teal);
+}
+
 .research a:hover,
 .research summary:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
+
 .research {
-  padding: 22px 0 60px;
-  font-size: 13px;
+  padding: 20px 0 60px;
+  font-size: 13.5px;
 }
+
 .research-title,
 .research .bar,
 .reading,
@@ -24,42 +41,88 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
 .research-title {
   margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
   gap: 18px;
+  position: relative;
 }
+
+.research-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 28px;
+  height: 2px;
+  background: var(--redact);
+}
+
 .research-title > div:first-child {
   margin-right: auto;
 }
+
 .research h1 {
   margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
 }
+
 .research h2 {
   flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
 }
+
 .research h3 {
+  font-family: var(--sans);
   font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
   margin: 16px 0 8px;
 }
+
 .research :is(button, select, input) {
-  padding: 7px 10px;
+  padding: 6px 10px;
   font-size: 13px;
-  background: #1c2431;
-  border: 1px solid #334052;
-  border-radius: 6px;
+  background: var(--panel-inset);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   min-width: 0;
   max-width: 100%;
 }
+
+.research button {
+  background: var(--panel-elev);
+}
+
+.research button:hover:enabled {
+  background: #1d2833;
+  border-color: #3f5162;
+}
+
 .research button.primary {
-  color: #0b1831;
-  background: var(--blue);
-  border-color: var(--blue);
+  color: var(--teal-ink);
+  background: var(--teal);
+  border-color: var(--teal);
+  font-weight: 600;
 }
+
+.research button.primary:hover:enabled {
+  background: var(--teal-bright);
+  border-color: var(--teal-bright);
+}
+
 .research button[aria-pressed="true"] {
-  color: var(--blue);
-  background: #1b2b47;
-  border-color: #456ba7;
+  color: var(--teal);
+  background: var(--teal-deep);
+  border-color: var(--teal-rule);
 }
+
 .research label {
   display: flex;
   align-items: center;
@@ -68,164 +131,217 @@
   min-width: 0;
   flex-wrap: wrap;
 }
+
 .research input,
 .research select {
   color: var(--ink);
 }
+
 .research input[type="number"] {
   width: 86px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
+
 .research section {
-  padding: 16px;
-  margin-bottom: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
 }
+
 .research .steps {
   gap: 0;
   margin: 14px 0;
 }
+
 .steps button {
   border-radius: 0;
   flex: auto;
   color: var(--muted);
-  background: #10141b;
+  background: var(--panel-inset);
   border-color: var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
 }
+
 .steps button:first-child {
-  border-radius: 5px 0 0 5px;
+  border-radius: var(--radius) 0 0 var(--radius);
 }
+
 .steps button:last-child {
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
+
 .research .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+
 .research .pair > * {
   min-width: 0;
 }
+
 .research .overflow {
   overflow: auto;
   max-width: 100%;
 }
+
 .research table {
   min-width: 100%;
   table-layout: auto;
 }
+
 .research :is(td, th) {
-  padding: 0 7px;
-  height: 31px;
-  font-size: 12px;
+  padding: 0 8px;
+  height: 32px;
+  font-size: 12.5px;
   width: auto;
 }
+
 .research th {
   position: sticky;
   top: 0;
-  background: #171d27;
+  background: var(--panel-elev);
   z-index: 1;
 }
+
 .research :is(td, th):first-child {
-  padding-left: 3px;
+  padding-left: 4px;
 }
+
 .research :is(td, th):last-child {
   padding-right: 4px;
 }
+
 .reading {
-  margin: 16px 0;
+  margin: 14px 0;
   justify-content: space-between;
 }
+
 .reading strong {
   display: block;
-  font: 18px var(--mono);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   margin-top: 4px;
 }
+
 .reading em {
-  font: 12px var(--mono);
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 12px;
   color: var(--teal);
 }
+
 .research .danger,
 .research .broken h2,
 .research .bad-cell {
-  color: var(--red);
+  color: var(--brick);
 }
+
 .research .bad-cell {
-  background: #462628;
+  background: var(--brick-bg);
 }
+
 .research .broken,
 .research .breach {
-  border-color: #713e40;
+  border-color: var(--brick-rule);
 }
+
 .research .breach {
-  background: #23191e;
+  background: var(--brick-bg);
   padding-block: 12px;
+  animation: calibratedPulse 0.9s var(--ease) 1;
 }
+
 .research .why > summary {
   margin-top: 6px;
 }
+
 .research .why .pair {
-  margin-top: 18px;
+  margin-top: 16px;
 }
+
 .research p,
 .research details {
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+
 .research p {
-  color: #bac6d9;
+  color: var(--ink-soft);
   margin: 8px 0;
 }
+
 .research pre {
   white-space: pre-wrap;
   max-height: 290px;
   overflow: auto;
-  background: var(--bg);
-  font: 12px/1.5 var(--mono);
-  padding: 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px 12px;
 }
+
 .research .orders-list > div {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   align-items: center;
-  min-height: 27px;
-  font: 12px var(--mono);
+  min-height: 28px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--line);
   padding: 5px 2px;
 }
+
 .orders-list span {
   margin-left: auto;
 }
+
 .trade-print {
   color: var(--teal);
 }
+
 .phantoms {
   display: inline-flex;
   gap: 2px;
 }
+
 .phantoms i {
   width: 7px;
   height: 10px;
-  border-radius: 2px;
-  background: var(--red);
-  animation: appear 0.34s ease-out backwards;
+  border-radius: 1px;
+  background: var(--brick);
+  animation: appear 0.3s var(--ease) backwards;
 }
+
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .phantoms i {
+  .phantoms i,
+  .research .breach {
     animation: none;
   }
 }
+
 @media (max-width: 960px) {
   .research .pair {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 }
+
 @media (max-width: 600px) {
   .research {
     padding-top: 16px;
@@ -254,30 +370,33 @@
     width: 100%;
   }
 }
+
 .sharedCursor {
   display: none;
 }
+
 @media (max-width: 960px) {
   .research .sharedCursor {
     display: grid;
     background: var(--panel);
     border: 1px solid var(--line);
     padding: 12px;
-    border-radius: 9px;
+    border-radius: var(--radius);
     gap: 10px;
     margin-bottom: 14px;
   }
-  .sharedCursor > div {
+  .research .sharedCursor > div {
     display: grid;
     grid-template-columns: 1fr auto auto;
     gap: 12px;
     font-size: 12px;
     align-items: center;
   }
-  .sharedCursor span:last-child {
+  .research .sharedCursor span:last-child {
     color: var(--muted);
   }
 }
+
 @media (max-width: 600px) {
   .research .steps button {
     font-size: 11px;

@@ -82,8 +82,8 @@ export function Prints({
         {runs.map((r, i) => (
           <g
             key={r.id}
-            stroke={i ? "#f5bf69" : "var(--teal)"}
-            strokeWidth={i ? 2 : 4}
+            stroke={i ? "var(--amber)" : "var(--teal)"}
+            strokeWidth={i ? 2 : 3.5}
           >
             {r.events.map((e) =>
               e.fill ? (
@@ -108,13 +108,13 @@ export function Prints({
         {runs[1]?.recipe.fork && (
           <path
             d={"M" + (1000 * runs[1].recipe.fork.tick) / end + " 0v100"}
-            stroke="#f5bf69"
+            stroke="var(--amber)"
             strokeDasharray="4 3"
           />
         )}
         <path
           d={"M" + (1000 * tick) / end + " 0v100"}
-          stroke="white"
+          stroke="var(--paper)"
           strokeWidth="2"
         />
       </svg>

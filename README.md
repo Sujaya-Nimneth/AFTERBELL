@@ -72,6 +72,15 @@ flowchart TD
     Lab --> Inspector["Rejected candidate and proof reports"]
 ```
 
+- **Interface.** The **Calibrated Ledger** UI presents a charcoal-navy
+  forensic instrument panel with hairline ledger rules, muted teal/amber/brick
+  semantic accents, and archival paper-tan case-file callouts. The terminal
+  pairs hollow oscilloscope candlesticks and a resting-depth heatmap
+  (graduated calibration ticks, `SHOCK` / `HALT` / `REOPEN` / `FORK` chart
+  markers) with an event-density fingerprint replay scrubber, bound-ledger
+  order book, trade detail dossier, and five-tab audit ledger. `IBM Plex Mono`,
+  `IBM Plex Sans`, and `Source Serif 4` are self-hosted at build time via
+  `next/font/google`, keeping browser traffic strictly on loopback.
 - **Exchange.** Prices are integer cents. A bid reserves its limit times
   quantity. The resting price sets the trade. A fill refunds price improvement.
   Every command must reconcile balances, holds, fills and volume before commit.

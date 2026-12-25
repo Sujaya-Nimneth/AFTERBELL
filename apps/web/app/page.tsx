@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BookOpen,
@@ -25,6 +25,54 @@ import { Chart } from "./terminal/Chart";
 import { Audit, Book, Detail, Proof } from "./terminal/Panels";
 import { useSession } from "./terminal/session";
 import "./terminal/terminal.css";
+
+function FingerprintTrail({
+  events,
+  end,
+  tick,
+}: {
+  events: Entry[];
+  end: number;
+  tick: number;
+}) {
+  const { passed, ahead } = useMemo(() => {
+    const slots = 120;
+    const buckets = new Uint16Array(slots);
+    let peak = 1;
+    for (const e of events) {
+      const idx = Math.min(
+        slots - 1,
+        Math.max(0, Math.floor((e.tick / Math.max(1, end)) * slots)),
+      );
+      buckets[idx] += e.fill ? 2 : 1;
+      if (buckets[idx] > peak) peak = buckets[idx];
+    }
+    const split = Math.round((tick / Math.max(1, end)) * slots);
+    let p = "",
+      a = "";
+    for (let i = 0; i < slots; i++) {
+      const count = buckets[i];
+      if (!count) continue;
+      const x = ((i + 0.5) / slots) * 1000;
+      const len = 1.6 + 6.4 * Math.min(1, Math.sqrt(count / peak));
+      const seg = `M${x.toFixed(1)} ${(9 - len).toFixed(1)}V9`;
+      if (i <= split) p += seg;
+      else a += seg;
+    }
+    return { passed: p, ahead: a };
+  }, [events, end, tick]);
+  return (
+    <svg
+      className="fingerprint"
+      viewBox="0 0 1000 9"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {ahead && <path d={ahead} className="fpAhead" />}
+      {passed && <path d={passed} className="fpPassed" />}
+    </svg>
+  );
+}
 
 export default function Terminal() {
   const d = useSession(),
@@ -96,14 +144,17 @@ export default function Terminal() {
   if (!s)
     return (
       <main className="terminal loading">
-        <b>AFTERBELL</b> Simulation{" "}
+        <h1>AFTERBELL</h1>
+        <span className="sim">Simulation</span>
         {d.error ? (
           <>
             <p role="alert">{d.error}</p>
-            <button onClick={d.reset}>Retry</button>
+            <button className="outline" onClick={d.reset}>
+              Retry
+            </button>
           </>
         ) : (
-          "Loading market…"
+          <small>Loading market…</small>
         )}
       </main>
     );
@@ -123,6 +174,7 @@ export default function Terminal() {
               : "Session close";
   const end = d.run?.end ?? Math.max(1, s.tick);
   const tick = d.pending?.tick ?? s.tick;
+  const progress = Math.min(100, Math.max(0, (tick / end) * 100));
   const common = { d, s, selected, choose };
   const reset = () => {
     panel("Chart");
@@ -160,7 +212,9 @@ export default function Terminal() {
         </div>
         <span className="network" role="status">
           <i className={!d.online ? "offline" : ""} />
-          {d.online ? "Connected" : "Reconnecting"}
+          <span className="netLabel">
+            {d.online ? "Connected" : "Reconnecting"}
+          </span>
         </span>
         <button
           className="proofButton"
@@ -186,12 +240,13 @@ export default function Terminal() {
           {d.isLive ? <Radio /> : fork ? <GitFork /> : <Activity />}
           {d.isLive ? "Live" : fork ? "Fork" : "Replay"}
         </span>
-        <b>
+        <h1 className="scenarioTitle">
           {s.config.preset === "Flash crash"
             ? "The " + time(s.config.shock).slice(0, 5) + " Shock"
             : s.config.preset}
-        </b>
-        <small className="deskOnly">Seed {s.config.seed}</small>
+        </h1>
+        <span className="redactionBar deskOnly" aria-hidden="true" />
+        <small className="seedStamp deskOnly">Seed {s.config.seed}</small>
         <span className="spacer" />
         <button onClick={() => show("Guided demo")}>
           <BookOpen />
@@ -300,18 +355,36 @@ export default function Terminal() {
               </option>
             ))}
           </select>
-          <div className="phase">
-            <b className={s.halted ? "amber" : ""}>
+          <div
+            className={"phase" + (s.halted || s.frozen ? " phaseAlert" : "")}
+          >
+            <b className={s.frozen ? "negative" : s.halted ? "amber" : ""}>
               {d.busy ? "Updating…" : d.pending ? "Seeking…" : phase}
             </b>
             <small>{next}</small>
           </div>
         </div>
         <div className="rail">
+          <FingerprintTrail events={d.events} end={end} tick={tick} />
           <div className="railLine">
+            <span className="railTrack" aria-hidden="true">
+              <span className="railFill" style={{ width: progress + "%" }} />
+            </span>
             {[shock, halt, reopen].map(
               (e, i) =>
-                e && <i key={i} style={{ left: (e.tick / end) * 100 + "%" }} />,
+                e && (
+                  <i
+                    key={i}
+                    className={
+                      e.kind === "halt"
+                        ? "haltMark"
+                        : e.kind === "reopen"
+                          ? "reopenMark"
+                          : ""
+                    }
+                    style={{ left: (e.tick / end) * 100 + "%" }}
+                  />
+                ),
             )}
             {s.frozen && (
               <i
@@ -337,12 +410,6 @@ export default function Terminal() {
               disabled={locked || !!s.frozen || (d.isLive && !s.tick)}
               value={tick}
               aria-valuetext={time(tick)}
-              style={{
-                background:
-                  "linear-gradient(to right,var(--bid) " +
-                  (tick / end) * 100 +
-                  "%,var(--edge) 0)",
-              }}
               onChange={(e) => d.go(+e.target.value)}
             />
           </div>

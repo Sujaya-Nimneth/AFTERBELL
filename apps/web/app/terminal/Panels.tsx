@@ -23,6 +23,7 @@ const id = (s?: string) => (s && s.length > 14 ? s.slice(0, 8) + "…" : s);
 const signed = (n: number, money = false) =>
   (n > 0 ? "+" : "") + (money ? dollars(n) : n);
 const tone = (side?: string) => (side === "buy" ? "positive" : "negative");
+
 export function Book({ s }: { s: Screen }) {
   const high = Math.max(1, ...s.asks.concat(s.bids).map((a) => a[1]));
   function side(bids: boolean) {
@@ -54,7 +55,9 @@ export function Book({ s }: { s: Screen }) {
         <Layers />
         <h2>Order book</h2>
         <span className="spacer" />
-        <small>{s.bids.length + s.asks.length} levels</small>
+        <small className="monoMeta">
+          {s.bids.length + s.asks.length} levels
+        </small>
       </div>
       <div className="level headings">
         <span>Price USD</span>
@@ -64,7 +67,7 @@ export function Book({ s }: { s: Screen }) {
       {side(false)}
       <div className="mid">
         <b className="negative">Ask ↑</b>
-        <span>
+        <span className="spreadVal">
           {s.spread == null
             ? s.bids.length + s.asks.length
               ? "No spread"
@@ -84,6 +87,7 @@ type Props = {
   selected?: Entry;
   choose: (e: Entry) => void;
 };
+
 export function Detail({
   s,
   d,
@@ -112,7 +116,9 @@ export function Detail({
           {trading ? "Order ticket" : f ? "Trade detail" : "Event detail"}
         </h2>
         <div className="spacer" />
-        <small>{trading ? "Visitor" : "#" + (e?.sequence ?? s.sequence)}</small>
+        <small className="recordStamp">
+          {trading ? "Visitor" : "#" + (e?.sequence ?? s.sequence)}
+        </small>
       </div>
       {trading ? (
         <form
@@ -168,7 +174,7 @@ export function Detail({
               defaultValue={((s.last ?? 10000) / 100).toFixed(2)}
             />
           </label>
-          <small>
+          <small className="monoMeta">
             {dollars(visitor.freeCash)} · {visitor.freeShares} shares free
           </small>
           {error && <p role="alert">{error}</p>}
@@ -213,12 +219,14 @@ export function Detail({
                     {f.side === "buy" ? <ArrowUpRight /> : <ArrowDownRight />}
                     {f.side === "buy" ? "Buy" : "Sell"} · {f.id}
                   </span>
-                  <small>{time(e.tick)}</small>
+                  <small className="monoMeta">{time(e.tick)}</small>
                 </div>
-                <strong>{dollars(f.priceCents)}</strong>
-                <small> × {f.qty} sh</small>
+                <div className="fillPriceRow">
+                  <strong>{dollars(f.priceCents)}</strong>
+                  <small className="monoMeta"> × {f.qty} sh</small>
+                </div>
               </div>
-              <dl>
+              <dl className="orderRefs">
                 {[
                   ["Maker", f.maker],
                   ["Taker", f.taker],
@@ -227,6 +235,7 @@ export function Detail({
                     <dt>{name}</dt>
                     <dd>
                       <button
+                        className="idButton"
                         onClick={() => {
                           const order = d.visible.find(
                             (r) => r.order === key && r.side,
@@ -241,30 +250,34 @@ export function Detail({
                   </div>
                 ))}
               </dl>
-              {e.postings?.map((p) => (
-                <div className="party" key={p.owner}>
-                  <b>{p.owner}</b>
-                  <div>
-                    <span
-                      className={
-                        p.freeShares + p.heldShares > 0
-                          ? "positive"
-                          : "negative"
-                      }
-                    >
-                      {signed(p.freeShares + p.heldShares)} sh
-                    </span>
-                    <span>{signed(p.freeCash + p.heldCash, true)}</span>
-                  </div>
+              {e.postings && e.postings.length > 0 && (
+                <div className="postingsBox">
+                  {e.postings.map((p) => (
+                    <div className="party" key={p.owner}>
+                      <b>{p.owner}</b>
+                      <div>
+                        <span
+                          className={
+                            p.freeShares + p.heldShares > 0
+                              ? "positive"
+                              : "negative"
+                          }
+                        >
+                          {signed(p.freeShares + p.heldShares)} sh
+                        </span>
+                        <span>{signed(p.freeCash + p.heldCash, true)}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
               <button className="outline" onClick={ledger}>
                 View ledger <ArrowRight />
               </button>
             </>
           ) : (
-            <>
-              <b>{e ? time(e.tick) : time(s.tick)}</b>
+            <div className="eventNote">
+              <b className="monoMeta">{e ? time(e.tick) : time(s.tick)}</b>
               <p>{e ? describe(e) : "No executions yet"}</p>
               {e?.commandId &&
                 d.visible
@@ -278,9 +291,20 @@ export function Detail({
                       Inspect {x.fill!.id} · {dollars(x.fill!.priceCents)}
                     </button>
                   ))}
-            </>
+            </div>
           )}
-          <div className="spacer" />
+          <div className="caseDossier">
+            <div className="dossierTop">
+              <span className="dossierTab">Case File</span>
+              <span className="dossierRef">SEED {s.config.seed}</span>
+            </div>
+            <div className="dossierMeta">
+              <span>AFTERBELL · Harbour Works</span>
+              <span>
+                {s.frozen ? "Frozen" : s.halted ? "Halt active" : "Reconciled"}
+              </span>
+            </div>
+          </div>
           {fork ? (
             <button
               className="outline"
@@ -300,6 +324,7 @@ export function Detail({
     </section>
   );
 }
+
 export function Proof({ info }: { info?: KernelInfo }) {
   if (!info) return <p>Evidence unavailable. Reconnect to check status.</p>;
   return (
@@ -335,6 +360,7 @@ export function Proof({ info }: { info?: KernelInfo }) {
     </div>
   );
 }
+
 const tabs = ["Trade tape", "Orders", "Accounts", "Ledger", "Verification"];
 type Hold = Balance & { command: string; owner: string; reason: string };
 function useHolds(s: Screen, enabled: boolean, runId?: string) {
@@ -479,7 +505,9 @@ export function Audit({
               cells: [
                 time(e.tick),
                 "#" + e.sequence,
-                id(e.order),
+                <span key="order" className="idTag">
+                  {id(e.order)}
+                </span>,
                 e.owner,
                 e.kind === "limit" ? e.side : e.kind,
                 e.limitCents ? dollars(e.limitCents) : "—",
@@ -501,8 +529,12 @@ export function Audit({
                     {dollars(f.priceCents)}
                   </span>,
                   f.qty,
-                  id(f.maker),
-                  id(f.taker),
+                  <span key="maker" className="idTag">
+                    {id(f.maker)}
+                  </span>,
+                  <span key="taker" className="idTag">
+                    {id(f.taker)}
+                  </span>,
                   "#" + e.sequence,
                 ],
               };
@@ -537,7 +569,7 @@ export function Audit({
             ))}
           </select>
         )}
-        <small>
+        <small className="monoMeta">
           {d.event && d.event !== s.sequence
             ? "Selected #" + d.event + " · "
             : ""}
