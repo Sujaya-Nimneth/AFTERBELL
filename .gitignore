@@ -9,6 +9,7 @@ __pycache__/
 .DS_Store
 test-results/
 next-env.d.ts
+apps/web/AGENTS.md
 .ruff_cache/
 
 AFTERBELL_BUILD_PROMPT.md

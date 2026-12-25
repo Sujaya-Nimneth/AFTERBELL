@@ -22,6 +22,7 @@ FORBIDDEN_NAMES = {
     "MODULE.bazel.lock",
     "AFTERBELL_BUILD_PROMPT.md",
 }
+FORBIDDEN_PATHS = {"apps/web/AGENTS.md"}
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
@@ -30,7 +31,10 @@ def find_forbidden_paths(paths):
     for path in paths:
         parts = Path(path).parts
         if (
-            any(part in FORBIDDEN_DIRS or part.startswith("bazel-") for part in parts)
+            path in FORBIDDEN_PATHS
+            or any(
+                part in FORBIDDEN_DIRS or part.startswith("bazel-") for part in parts
+            )
             or path.endswith(FORBIDDEN_SUFFIXES)
             or parts[-1] in FORBIDDEN_NAMES
         ):
@@ -41,10 +45,14 @@ def find_forbidden_paths(paths):
 def find_broken_links(root):
     broken = []
     for md in sorted(root.rglob("*.md")):
-        parts = md.relative_to(root).parts
-        if any(part in FORBIDDEN_DIRS or part == ".git" for part in parts):
-            continue
         rel = md.relative_to(root).as_posix()
+        parts = md.relative_to(root).parts
+        if (
+            rel in FORBIDDEN_PATHS
+            or parts[-1] in FORBIDDEN_NAMES
+            or any(part in FORBIDDEN_DIRS or part == ".git" for part in parts)
+        ):
+            continue
         for target in LINK_RE.findall(md.read_text()):
             if target.startswith(("http://", "https://", "#", "mailto:")):
                 continue
@@ -88,6 +96,7 @@ def test_forbidden_artifact_detector_catches_violations():
         "verification/rattle/.evidence/rattle.json",
         "verification/rattle/bazel-bin/afterbell",
         "apps/web/next-env.d.ts",
+        "apps/web/AGENTS.md",
         "AFTERBELL_BUILD_PROMPT.md",
     ]
     assert find_forbidden_paths(samples) == samples
