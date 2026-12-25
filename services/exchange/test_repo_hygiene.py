@@ -64,6 +64,35 @@ def find_broken_links(root):
     return broken
 
 
+def find_formatter_pin_violations(makefile_text, pyproject_text, has_root_ruff):
+    errors = []
+    if "ruff@0.8.6 format --check" not in makefile_text:
+        errors.append("Makefile must keep ruff@0.8.6 format --check for proof parity")
+    if "[tool.ruff" in pyproject_text:
+        errors.append("Keep Ruff config in root ruff.toml, not hashed pyproject.toml")
+    if not has_root_ruff:
+        errors.append("Missing root ruff.toml")
+    return errors
+
+
+def test_makefile_pins_formatter_and_keeps_ruff_out_of_pyproject():
+    errors = find_formatter_pin_violations(
+        (ROOT / "Makefile").read_text(),
+        (ROOT / "services/exchange/pyproject.toml").read_text(),
+        (ROOT / "ruff.toml").is_file(),
+    )
+    assert errors == []
+
+
+def test_formatter_pin_guard_catches_drift():
+    errors = find_formatter_pin_violations(
+        "ruff@0.17.8 format --check services\n",
+        "[project]\n[tool.ruff]\n",
+        False,
+    )
+    assert len(errors) == 3
+
+
 def test_archived_model_report_matches_current_inputs():
     report = evidence.read("model", evidence.ARCHIVE)
     assert report is not None
