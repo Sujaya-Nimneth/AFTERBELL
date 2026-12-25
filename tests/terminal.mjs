@@ -229,7 +229,29 @@ try {
   assert.ok(await page.getByLabel("Seek time").isDisabled());
   assert.deepEqual(await snapshot(), healthy);
   await click("Reset");
+  const prevSession = (await snapshot()).sessionId;
+  const resetMarket = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/market") &&
+      r.request().method() === "POST" &&
+      r.ok(),
+  );
+  const resetHolds = page.waitForResponse(
+    (r) =>
+      r.url().includes("/reservations?live=true") &&
+      !r.url().includes(prevSession) &&
+      r.ok(),
+  );
+  const resetKernel = page.waitForResponse(
+    (r) => r.url().endsWith("/api/kernel") && r.ok(),
+  );
   await click("Reset live market");
+  const { sessionId: resetSession } = await (await resetMarket).json();
+  assert.ok((await resetHolds).url().includes(resetSession));
+  await resetKernel;
+  await page
+    .getByRole("img", { name: /Market frozen/ })
+    .waitFor({ state: "detached" });
   await see("Connected");
   await page.request.post(root + "/api/market", {
     data: { preset: "Normal session", mix: { noise: 1 } },
